@@ -1,0 +1,256 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const CREATOR_DIR = path.join(ROOT_DIR, 'src', 'content', 'creator');
+const PROFILE_DIR = path.join(ROOT_DIR, '.x-sync-profile');
+const HANDLE = process.env.SUBSTACK_HANDLE || 'prashantbasthana';
+const PROFILE_ID = process.env.SUBSTACK_PROFILE_ID || '19899938';
+const PROFILE_URL = `https://substack.com/@${HANDLE}`;
+const FEED_API_URL = `https://substack.com/api/v1/reader/feed/profile/${encodeURIComponent(PROFILE_ID)}`;
+const MAX_ITEMS = Number(process.env.SUBSTACK_SYNC_LIMIT || 12);
+const FORCE_BROWSER = process.argv.includes('--browser');
+
+const BROWSER_CANDIDATES = [
+  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\imput\\Helium\\Application\\chrome.exe',
+];
+
+function findExternalBrowserExecutable() {
+  for (const candidate of BROWSER_CANDIDATES) {
+    if (existsSync(candidate)) return candidate;
+  }
+  const pwRoot = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  if (existsSync(pwRoot)) {
+    const dirs = readdirSync(pwRoot).filter((d) => d.startsWith('chromium-')).sort().reverse();
+    for (const dir of dirs) {
+      const exe = path.join(pwRoot, dir, 'chrome-win64', 'chrome.exe');
+      if (existsSync(exe)) return exe;
+      const legacyExe = path.join(pwRoot, dir, 'chrome-win', 'chrome.exe');
+      if (existsSync(legacyExe)) return legacyExe;
+    }
+  }
+  return undefined;
+}
+
+function yamlEscape(str) {
+  return `"${String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').trim()}"`;
+}
+
+function cleanText(raw) {
+  return String(raw || '')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitHeadline(text) {
+  const cleaned = cleanText(text);
+  if (!cleaned) return { title: `Note on Substack (@${HANDLE})`, description: '' };
+
+  const boundary = /^(.{18,88}?)(?:[.!?](?:\s|$)|:\s+)(.+)$/.exec(cleaned);
+  if (boundary) {
+    return {
+      title: boundary[1].trim(),
+      description: boundary[2].trim(),
+    };
+  }
+  if (cleaned.length <= 84) {
+    return { title: cleaned, description: cleaned };
+  }
+  const cut = cleaned.lastIndexOf(' ', 76);
+  const title = cut > 28 ? cleaned.slice(0, cut).trim() : cleaned.slice(0, 76).trim();
+  return { title, description: cleaned };
+}
+
+function loadExistingUrlsAndIds() {
+  const keys = new Set();
+  if (!existsSync(CREATOR_DIR)) return keys;
+  for (const file of readdirSync(CREATOR_DIR)) {
+    if (!file.endsWith('.md')) continue;
+    const raw = readFileSync(path.join(CREATOR_DIR, file), 'utf8');
+    for (const m of raw.matchAll(/url:\s*"?([^"\r\n]+)"?/gi)) {
+      keys.add(m[1].replace(/\/+$/, '').toLowerCase());
+    }
+    for (const m of raw.matchAll(/substack\.com\/@[^/\s"']+\/note\/(c-\d+)/gi)) {
+      keys.add(m[1].toLowerCase());
+    }
+  }
+  return keys;
+}
+
+async function fetchFromSubstackApi() {
+  const res = await fetch(FEED_API_URL, {
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'Mozilla/5.0',
+    },
+  });
+  if (!res.ok) throw new Error(`Substack API returned ${res.status}`);
+  const data = await res.json();
+  const parsed = [];
+
+  for (const item of data.items || []) {
+    const contextType = String(item.context?.type || '');
+    if (contextType.includes('restack')) continue;
+
+    const isNote = item.type === 'comment' && contextType === 'note';
+    const isPost = item.type === 'post';
+    if (!isNote && !isPost) continue;
+
+    const rawDate = item.context?.timestamp || item.comment?.date || item.post?.post_date;
+    const pubDate = rawDate ? new Date(rawDate) : new Date();
+    if (Number.isNaN(pubDate.valueOf())) continue;
+
+    if (isPost && item.post?.canonical_url) {
+      const title = cleanText(item.post.title || 'Substack Essay');
+      const description = cleanText(item.post.subtitle || item.post.truncated_body_text || title);
+      parsed.push({
+        id: String(item.entity_key || pubDate.valueOf()),
+        url: item.post.canonical_url,
+        pubDate: pubDate.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        title,
+        description,
+        bodyText: item.post.subtitle || item.post.truncated_body_text || title,
+        format: 'Post',
+      });
+    } else if (isNote && item.entity_key && item.comment?.body) {
+      const { title, description } = splitHeadline(item.comment.body);
+      parsed.push({
+        id: String(item.entity_key),
+        url: `https://substack.com/@${HANDLE}/note/${item.entity_key}`,
+        pubDate: pubDate.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        title,
+        description,
+        bodyText: item.comment.body.trim(),
+        format: 'Note',
+      });
+    }
+  }
+  return parsed;
+}
+
+async function fetchFromExternalBrowser() {
+  mkdirSync(PROFILE_DIR, { recursive: true });
+  const executablePath = findExternalBrowserExecutable();
+  console.log(`Launching external browser${executablePath ? ` (${path.basename(executablePath)})` : ''} for ${PROFILE_URL}...`);
+  const context = await chromium.launchPersistentContext(PROFILE_DIR, {
+    headless: false,
+    executablePath,
+    viewport: { width: 1280, height: 860 },
+    args: ['--disable-blink-features=AutomationControlled'],
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto(PROFILE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('a[href*="/note/c-"]', { timeout: 15000 }).catch(() => {});
+    for (let i = 0; i < 2; i += 1) {
+      await page.mouse.wheel(0, 600);
+      await page.waitForTimeout(700);
+    }
+
+    const items = await page.evaluate((handle) => {
+      const out = [];
+      const seen = new Set();
+      for (const link of document.querySelectorAll(`a[href*="/note/c-"]`)) {
+        const href = link.getAttribute('href') || '';
+        const idMatch = /(c-\d+)/.exec(href);
+        if (!idMatch) continue;
+        const id = idMatch[1];
+        if (seen.has(id)) continue;
+        seen.add(id);
+
+        const card = link.closest('[role="article"], article, div[class*="feed"], div[class*="note"]') || link.parentElement;
+        const text = card?.innerText?.trim() || '';
+        const timeEl = card?.querySelector('time[datetime]');
+        const datetime = timeEl?.getAttribute('datetime') || new Date().toISOString();
+        if (!text) continue;
+
+        out.push({
+          id,
+          url: `https://substack.com/@${handle}/note/${id}`,
+          pubDate: datetime,
+          bodyText: text,
+        });
+      }
+      return out;
+    }, HANDLE);
+
+    return items.map((item) => {
+      const { title, description } = splitHeadline(item.bodyText);
+      return {
+        ...item,
+        title,
+        description,
+        format: 'Note',
+      };
+    });
+  } finally {
+    await page.close().catch(() => {});
+    await context.close().catch(() => {});
+  }
+}
+
+async function main() {
+  let items = [];
+  if (!FORCE_BROWSER) {
+    try {
+      items = await fetchFromSubstackApi();
+      console.log(`Fetched ${items.length} authored Substack item(s) from public API.`);
+    } catch (err) {
+      console.warn(`Substack API fallback (${err.message}), trying external browser...`);
+      items = await fetchFromExternalBrowser();
+    }
+  } else {
+    items = await fetchFromExternalBrowser();
+  }
+
+  const existing = loadExistingUrlsAndIds();
+  const fresh = items
+    .filter((item) => {
+      const urlKey = item.url.replace(/\/+$/, '').toLowerCase();
+      return !existing.has(urlKey) && !existing.has(item.id.toLowerCase());
+    })
+    .slice(0, MAX_ITEMS);
+
+  for (const item of fresh) {
+    const safeName = item.id.replace(/[^a-z0-9-_]/gi, '-').toLowerCase();
+    const outPath = path.join(CREATOR_DIR, `substack-${safeName}.md`);
+    const md = [
+      '---',
+      `title: ${yamlEscape(item.title)}`,
+      `description: ${yamlEscape(item.description)}`,
+      `pubDate: ${item.pubDate}`,
+      'platform: substack',
+      `url: ${yamlEscape(item.url)}`,
+      `durationOrFormat: ${yamlEscape(item.format)}`,
+      'tags:',
+      '  - substack',
+      '  - commentary',
+      'featured: false',
+      '---',
+      '',
+      `> ${item.bodyText.replace(/\r?\n/g, '\n> ')}`,
+      '',
+      `Posted on [Substack (@${HANDLE})](${item.url}).`,
+      '',
+    ].join('\n');
+
+    writeFileSync(outPath, md, 'utf8');
+    console.log(`Added: src/content/creator/substack-${safeName}.md (${item.pubDate.slice(0, 10)})`);
+  }
+
+  console.log(`\nSubstack sync complete: scanned ${items.length} authored item(s), added ${fresh.length} new markdown file(s).`);
+}
+
+main().catch((err) => {
+  console.error('sync:substack failed:', err.message);
+  process.exit(1);
+});

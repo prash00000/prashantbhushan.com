@@ -116,9 +116,11 @@ export function parseSubstackProfileItems(
   const parsed: DispatchItem[] = [];
 
   for (const item of items) {
-    const contextType = item.context?.type;
+    const contextType = item.context?.type || '';
+    if (contextType.includes('restack')) continue;
+
     const isAuthoredNote = item.type === 'comment' && contextType === 'note';
-    const isAuthoredPost = item.type === 'post' && contextType !== 'comment_restack';
+    const isAuthoredPost = item.type === 'post';
     if (!isAuthoredNote && !isAuthoredPost) continue;
 
     const rawDate = item.context?.timestamp || item.comment?.date || item.post?.post_date;
