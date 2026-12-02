@@ -13,6 +13,7 @@
     "sync:x": "node scripts/sync-x.mjs",
     "sync:substack": "node scripts/sync-substack.mjs",
     "sync": "npm run sync:substack && npm run sync:x",
+    "setup": "node scripts/setup.mjs",
     "astro": "astro"
   },
   "dependencies": {

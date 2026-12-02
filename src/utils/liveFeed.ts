@@ -1,4 +1,5 @@
 import { metric } from '@vercel/functions';
+import { SITE } from '../config/site';
 import type { CreatorEntry } from './content';
 
 export type DispatchPlatform =
@@ -40,10 +41,14 @@ interface SubstackFeedItem {
   };
 }
 
-const DEFAULT_SUBSTACK_PROFILE_ID = '19899938';
-const DEFAULT_SUBSTACK_HANDLE = 'prashantbasthana';
-const DEFAULT_SUBSTACK_FEED_URL = 'https://lisprashant.substack.com/feed';
+const DEFAULT_SUBSTACK_PROFILE_ID = SITE.feeds.substackProfileId;
+const DEFAULT_SUBSTACK_HANDLE = SITE.feeds.substackHandle;
+const DEFAULT_SUBSTACK_FEED_URL = SITE.feeds.substackFeedUrl;
 const UPSTREAM_TIMEOUT_MS = 2500;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 function readEnv(key: string): string | undefined {
   const fromVite = (import.meta.env as Record<string, string | undefined>)[key];
@@ -209,10 +214,20 @@ export function parseRssOrAtomFeed(
     const baseText = cleanedDesc || cleanedTitle;
     if (!baseText) continue;
 
-    // Many X RSS bridges emit boilerplate like "Prashant (@Embargoliving)" or "Post by @Embargoliving" in <title>.
+    // Many X RSS bridges emit boilerplate like "Name (@handle)" or "Post by @handle" in <title>.
+    const firstName = SITE.name.trim().split(/\s+/)[0] || '';
+    const xHandleBare = (SITE.feeds.xHandle || SITE.xHandle || '').replace(/^@/, '');
+    const authorPatterns = [
+      firstName ? `${escapeRegex(SITE.name)}|${escapeRegex(firstName)}` : '',
+      xHandleBare ? `@?${escapeRegex(xHandleBare)}` : '',
+    ].filter(Boolean);
+    const authorBoilerplateRe = authorPatterns.length
+      ? new RegExp(`^(?:${authorPatterns.join('|')})\\b.*(?::|on x)?$`, 'i')
+      : null;
+
     const isGenericAuthorTitle =
       !cleanedTitle ||
-      /^(?:prashant(?:\s+bhushan)?|@?embargoliving)\b.*(?::|on x)?$/i.test(cleanedTitle) ||
+      Boolean(authorBoilerplateRe?.test(cleanedTitle)) ||
       /^(?:post|tweet)\s+by\b/i.test(cleanedTitle);
 
     const split =

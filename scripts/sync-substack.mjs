@@ -5,13 +5,26 @@ import { chromium } from 'playwright-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+const PERSON_PATH = path.join(ROOT_DIR, 'src', 'config', 'person.json');
+const personConfig = existsSync(PERSON_PATH) ? JSON.parse(readFileSync(PERSON_PATH, 'utf8')) : {};
 const CREATOR_DIR = path.join(ROOT_DIR, 'src', 'content', 'creator');
 const PROFILE_DIR = path.join(ROOT_DIR, '.x-sync-profile');
-const HANDLE = process.env.SUBSTACK_HANDLE || 'prashantbasthana';
-const PROFILE_ID = process.env.SUBSTACK_PROFILE_ID || '19899938';
+const HANDLE = (
+  process.env.SUBSTACK_HANDLE ||
+  personConfig.feeds?.substackHandle ||
+  'prashantbasthana'
+).replace(/^@/, '');
+const PROFILE_ID = String(
+  process.env.SUBSTACK_PROFILE_ID ||
+  personConfig.feeds?.substackProfileId ||
+  '19899938'
+);
 const PROFILE_URL = `https://substack.com/@${HANDLE}`;
 const FEED_API_URL = `https://substack.com/api/v1/reader/feed/profile/${encodeURIComponent(PROFILE_ID)}`;
-const PUBLICATION_RSS_URL = process.env.SUBSTACK_FEED_URL || 'https://lisprashant.substack.com/feed';
+const PUBLICATION_RSS_URL =
+  process.env.SUBSTACK_FEED_URL ||
+  personConfig.feeds?.substackFeedUrl ||
+  'https://lisprashant.substack.com/feed';
 const MAX_ITEMS = Number(process.env.SUBSTACK_SYNC_LIMIT || 12);
 const FORCE_BROWSER = process.argv.includes('--browser');
 

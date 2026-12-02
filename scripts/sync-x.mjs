@@ -5,9 +5,16 @@ import { chromium } from 'playwright-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+const PERSON_PATH = path.join(ROOT_DIR, 'src', 'config', 'person.json');
+const personConfig = existsSync(PERSON_PATH) ? JSON.parse(readFileSync(PERSON_PATH, 'utf8')) : {};
 const CREATOR_DIR = path.join(ROOT_DIR, 'src', 'content', 'creator');
 const PROFILE_DIR = path.join(ROOT_DIR, '.x-sync-profile');
-const HANDLE = process.env.X_HANDLE || 'Embargoliving';
+const HANDLE = (
+  process.env.X_HANDLE ||
+  personConfig.feeds?.xHandle ||
+  personConfig.xHandle ||
+  'Embargoliving'
+).replace(/^@/, '');
 const PROFILE_URL = `https://x.com/${HANDLE}`;
 const MAX_POSTS = Number(process.env.X_SYNC_LIMIT || 12);
 

@@ -1,30 +1,51 @@
-# Astro Starter Kit: Portfolio
+# Editorial Personal Site Starter
+
+A fast, selective-SSR Astro personal website with warm paper / cobalt editorial typography (`Source Serif 4` + `Geist`), live Substack & X feed integration, curated music playlists, and a single-file person manifest (`src/config/person.json`).
+
+## 1-Click Deploy on Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fprash00000%2Fprashantbhushan.com&env=SITE_URL,SUBSTACK_FEED_URL,SUBSTACK_HANDLE,SUBSTACK_PROFILE_ID,X_HANDLE&envDescription=Optional%20live%20feed%20and%20site%20URL%20overrides%20for%20your%20own%20profile)
+
+## 1-Command Setup for Any Person
+
+Clone the repo and run the interactive setup CLI to personalize the entire site—name, bio, avatar, social links, playlists, Substack feed (auto-discovers your profile ID), and starter content—in one command:
 
 ```sh
-npm create astro@latest -- --template portfolio
+git clone https://github.com/prash00000/prashantbhushan.com my-site
+cd my-site
+npm install
+npm run setup
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/portfolio)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/portfolio)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/portfolio/devcontainer.json)
+### Non-Interactive / JSON Setup
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Pass flags or a JSON profile to configure without prompts:
 
-![portfolio](https://user-images.githubusercontent.com/357379/210779178-a98f0fb7-6b1a-4068-894c-8e1403e26654.jpg)
+```sh
+npm run setup -- --yes --name "Alex Rivera" --role "Engineer & Writer" --location "San Francisco, CA" --handle alexrivera --x alexrivera --substack alexrivera --substack-url https://alexrivera.substack.com --reset-content
+```
 
-## 🧞 Commands
+Or dry-run first to inspect the generated `src/config/person.json`:
 
-All commands are run from the root of the project, from a terminal:
+```sh
+npm run setup -- --yes --name "Alex Rivera" --dry-run
+```
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+## Commands
 
-## 👀 Want to learn more?
+| Command                | Action                                                       |
+| :--------------------- | :----------------------------------------------------------- |
+| `npm run setup`        | Interactive 1-command personalizer (`src/config/person.json`) |
+| `npm run sync`         | Pull latest Substack Notes/Articles + X posts into content   |
+| `npm run sync:substack`| Sync Substack publication RSS + Notes                        |
+| `npm run sync:x`       | Sync recent X posts via external browser                     |
+| `npm run dev`          | Start local dev server at `localhost:4321`                   |
+| `npm run check`        | Run `astro check` TypeScript & template diagnostics          |
+| `npm run build`        | Build production Vercel SSR + static output to `./dist/`     |
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## Architecture
+
+- **`src/config/person.json`**: Single source of truth for identity, handles, feeds, playlists, bio, and practice areas.
+- **`src/config/site.ts`**: Typed wrapper around `person.json` consumed by layouts, SEO metadata, RSS, and live feeds.
+- **`src/utils/liveFeed.ts`**: Live Substack Notes/RSS + X RSS bridge fetcher with `s-maxage=900` Vercel edge caching.
+- **`src/content/`**: Markdown collections for `articles`, `projects`, and synced `creator` notes.

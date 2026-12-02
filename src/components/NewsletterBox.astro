@@ -8,6 +8,14 @@ interface Props {
 
 const { compact = false } = Astro.props;
 const hasLiveAction = Boolean(SITE.newsletter.actionUrl);
+let substackHost = 'substack.com';
+try {
+  if (SITE.newsletter.substackUrl) {
+    substackHost = new URL(SITE.newsletter.substackUrl).host;
+  }
+} catch {
+  substackHost = SITE.newsletter.substackUrl || 'substack.com';
+}
 ---
 
 <section
@@ -29,7 +37,7 @@ const hasLiveAction = Boolean(SITE.newsletter.actionUrl);
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
         >
-          <span>lisprashant.substack.com</span>
+          <span>{substackHost}</span>
           <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
         </a>
       )}
@@ -64,7 +72,7 @@ const hasLiveAction = Boolean(SITE.newsletter.actionUrl);
     </button>
   </form>
 
-  <p data-newsletter-status aria-live="polite" class="hidden mt-3 text-xs text-accent"></p>
+  <p data-newsletter-status data-handle={SITE.handle} aria-live="polite" class="hidden mt-3 text-xs text-accent"></p>
 </section>
 
 <script>
@@ -79,7 +87,8 @@ const hasLiveAction = Boolean(SITE.newsletter.actionUrl);
         const status = form.parentElement?.querySelector<HTMLElement>('[data-newsletter-status]');
         if (!status) return;
         const email = emailInput?.value.trim() || 'your inbox';
-        status.textContent = `Preview mode: "${email}" captured locally. Follow @prashantbasthana on Substack for live dispatches.`;
+        const handle = status.dataset.handle || 'the author';
+        status.textContent = `Preview mode: "${email}" captured locally. Follow ${handle} on Substack for live dispatches.`;
         status.classList.remove('hidden');
         form.reset();
       });
