@@ -78,15 +78,15 @@ const articleSchema = {
 
       <h1
         transition:name={`article-title-${article.id}`}
-        class="text-2xl sm:text-3xl font-bold tracking-tight text-accent leading-tight"
+        class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg leading-tight"
       >
         {article.title}
       </h1>
 
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-fg-muted">
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-muted">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span class="inline-flex items-center gap-1.5 italic">
-            <SocialIcons name="Calendar" class="w-3.5 h-3.5" />
+          <span class="inline-flex items-center gap-1.5 tabular-nums">
+            <SocialIcons name="Calendar" class="w-4 h-4" />
             <time datetime={article.pubDate.toISOString()}>
               {formatDate(article.pubDate, 'long')}
             </time>
@@ -94,7 +94,7 @@ const articleSchema = {
           {article.updatedDate && (
             <>
               <span aria-hidden="true">·</span>
-              <span class="italic">
+              <span class="tabular-nums">
                 Updated{' '}
                 <time datetime={article.updatedDate.toISOString()}>
                   {formatDate(article.updatedDate, 'short')}
@@ -153,7 +153,7 @@ const articleSchema = {
         open
         class="surface-card rounded-xl px-4 py-3 text-sm"
       >
-        <summary class="cursor-pointer font-mono text-xs uppercase tracking-wider text-fg-muted font-semibold select-none hover:text-accent transition-colors">
+        <summary class="cursor-pointer font-sans text-xs font-semibold text-fg select-none hover:text-accent transition-colors">
           Table of Contents
         </summary>
         <nav aria-label="Table of Contents" class="mt-2.5">

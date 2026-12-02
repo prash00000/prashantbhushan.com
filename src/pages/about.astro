@@ -24,12 +24,12 @@ const personSchema = {
 >
   <section class="space-y-8">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">About</h1>
+      <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">About</h1>
       <a
         href="/about.md"
         class="inline-flex items-center gap-1.5 py-1 text-xs font-mono text-fg-muted hover:text-accent link-dashed"
       >
-        <SocialIcons name="FileText" class="w-3.5 h-3.5" />
+        <SocialIcons name="FileText" class="w-4 h-4" />
         <span>about.md</span>
       </a>
     </div>
@@ -42,18 +42,18 @@ const personSchema = {
             alt={SITE.name}
             width="220"
             height="220"
-            class="w-44 h-44 md:w-52 md:h-52 rounded-2xl object-cover border border-border shadow-sm"
+            class="w-44 h-44 md:w-52 md:h-52 rounded-2xl object-cover border border-border"
           />
         ) : (
           <div class="w-44 h-44 md:w-52 md:h-52 rounded-2xl border border-border bg-surface-muted flex flex-col items-center justify-center p-4 text-center">
-            <span class="font-mono text-4xl font-bold text-accent">{SITE.monogram}</span>
+            <span class="font-mono text-4xl font-semibold text-accent">{SITE.monogram}</span>
             <span class="font-mono text-xs text-fg-muted mt-2">{SITE.handle}</span>
             <span class="text-xs text-fg-muted mt-1">{SITE.location}</span>
           </div>
         )}
       </div>
 
-      <div class="space-y-4 text-[0.975rem] text-fg leading-relaxed">
+      <div class="space-y-4 text-base text-fg leading-relaxed">
         {SITE.about.bioParagraphs.map((paragraph) => (
           <p>{paragraph}</p>
         ))}
@@ -63,7 +63,7 @@ const personSchema = {
             <a
               href={`tel:${SITE.phone}`}
               aria-label={`Call ${SITE.name}`}
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border border-red-600 hover:border-red-700 transition-colors"
+              class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border border-red-600 hover:border-red-700 transition-colors"
             >
               <SocialIcons name="Phone" class="w-4 h-4" />
               <span>Call</span>
@@ -77,9 +77,9 @@ const personSchema = {
               href={s.href}
               target={s.href.startsWith('http') ? '_blank' : undefined}
               rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-xs font-mono text-fg-muted hover:text-accent hover:border-border-strong transition-colors"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs font-medium text-fg-muted hover:text-accent hover:border-border-strong transition-colors"
             >
-              <SocialIcons name={s.name} class="w-3.5 h-3.5" />
+              <SocialIcons name={s.name} class="w-4 h-4" />
               <span>{s.name === 'YouTubeMusic' ? 'YT Music' : s.name}</span>
             </a>
           ))}

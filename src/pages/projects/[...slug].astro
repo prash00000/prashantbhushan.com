@@ -27,6 +27,13 @@ const domainPillClass: Record<ProjectEntry['data']['domain'], string> = {
   'web-app': 'cat-writing',
   cli: 'cat-code',
 };
+const domainMeta: Record<ProjectEntry['data']['domain'], string> = {
+  'legal-tech': 'Legal-Tech',
+  'erp-pos': 'ERP & POS',
+  'ai-tool': 'AI Tool',
+  'web-app': 'Web App',
+  cli: 'CLI',
+};
 ---
 
 <BaseLayout
@@ -43,9 +50,9 @@ const domainPillClass: Record<ProjectEntry['data']['domain'], string> = {
         <span>Back to Projects</span>
       </a>
 
-      <div class="flex flex-wrap items-center gap-2 mb-2.5 text-xs font-mono text-fg-muted">
-        <span class:list={['cat-pill uppercase', domainPillClass[project.data.domain]]}>
-          {project.data.domain}
+      <div class="flex flex-wrap items-center gap-2 mb-3 text-xs text-fg-muted">
+        <span class:list={['cat-pill', domainPillClass[project.data.domain]]}>
+          {domainMeta[project.data.domain]}
         </span>
         <span aria-hidden="true">·</span>
         <time datetime={project.data.pubDate.toISOString()} class="tabular-nums">
@@ -53,7 +60,7 @@ const domainPillClass: Record<ProjectEntry['data']['domain'], string> = {
         </time>
       </div>
 
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">
+      <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">
         {project.data.title}
       </h1>
       <p class="mt-2 text-base text-fg-muted leading-relaxed">

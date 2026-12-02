@@ -33,9 +33,9 @@ const meta = platformMeta[data.platform];
   data-platform={data.platform}
 >
   <div>
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-xs text-fg-muted">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-fg-muted">
       <span class="inline-flex items-center gap-1.5 font-medium text-accent">
-        <SocialIcons name={meta.icon} class="w-3.5 h-3.5 shrink-0" />
+        <SocialIcons name={meta.icon} class="w-4 h-4 shrink-0" />
         <span>{meta.label}</span>
       </span>
       <time datetime={data.pubDate.toISOString()} class="tabular-nums">
@@ -43,7 +43,7 @@ const meta = platformMeta[data.platform];
       </time>
     </div>
 
-    <HeadingTag class="text-[1.0625rem] font-semibold tracking-tight text-fg leading-snug">
+    <HeadingTag class="font-serif text-base sm:text-lg font-semibold tracking-tight text-fg leading-snug">
       <a
         href={data.url}
         target="_blank"

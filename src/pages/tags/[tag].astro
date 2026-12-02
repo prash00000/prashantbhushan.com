@@ -61,14 +61,14 @@ const { tagLabel, articles, projects, creator } = Astro.props;
         <SocialIcons name="ArrowLeft" class="w-3.5 h-3.5" />
         <span>All Tags</span>
       </a>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">
+      <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">
         <span class="text-accent font-mono">#</span>{tagLabel}
       </h1>
     </div>
 
     {articles.length > 0 && (
       <section class="space-y-2">
-        <h2 class="text-lg font-bold text-fg">Articles ({articles.length})</h2>
+        <h2 class="font-serif text-xl font-semibold text-fg">Articles ({articles.length})</h2>
         <ul class="divide-y divide-border/70">
           {articles.map((article) => (
             <ArticleRow article={article} />
@@ -79,7 +79,7 @@ const { tagLabel, articles, projects, creator } = Astro.props;
 
     {projects.length > 0 && (
       <section class="space-y-3">
-        <h2 class="text-lg font-bold text-fg">Projects ({projects.length})</h2>
+        <h2 class="font-serif text-xl font-semibold text-fg">Projects ({projects.length})</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {projects.map((project) => (
             <ProjectCard project={project} />
@@ -90,7 +90,7 @@ const { tagLabel, articles, projects, creator } = Astro.props;
 
     {creator.length > 0 && (
       <section class="space-y-3">
-        <h2 class="text-lg font-bold text-fg">Content & Media ({creator.length})</h2>
+        <h2 class="font-serif text-xl font-semibold text-fg">Content &amp; Media ({creator.length})</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {creator.map((item) => (
             <ContentCard item={item} />

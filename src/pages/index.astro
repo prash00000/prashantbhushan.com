@@ -71,8 +71,8 @@ const personSchema = {
 
 <BaseLayout title={SITE.title} description={SITE.description} structuredData={personSchema}>
   <!-- Hero Masthead -->
-  <section id="hero" class="pt-4 pb-7">
-    <div class="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-7">
+  <section id="hero" class="pt-4 pb-8">
+    <div class="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-6">
       {SITE.avatarSrc && (
         <a
           href="/about"
@@ -108,7 +108,7 @@ const personSchema = {
               title={s.label}
               class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface border border-border text-fg-muted hover:text-accent hover:border-border-strong transition-colors"
             >
-              <SocialIcons name={s.name} class="w-[18px] h-[18px]" />
+              <SocialIcons name={s.name} class="w-4 h-4" />
             </a>
           ))}
           <a
@@ -117,7 +117,7 @@ const personSchema = {
             title="RSS Feed"
             class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface border border-border text-fg-muted hover:text-accent hover:border-border-strong transition-colors"
           >
-            <SocialIcons name="RSS" class="w-[18px] h-[18px]" />
+            <SocialIcons name="RSS" class="w-4 h-4" />
           </a>
           {SITE.phone && (
             <a
@@ -135,23 +135,22 @@ const personSchema = {
     </div>
   </section>
 
-  <!-- Latest Posts: Auto-Synced Substack Notes & X Posts (2-Line Moving Rail) -->
+  <!-- Latest Posts: Calm Short-Form Notes & X Dispatches -->
   <TickerRail
     heading="Latest Posts"
     headingId="recent-content-heading"
     items={latestPostItems}
-    durationSeconds={Math.max(36, latestPostItems.length * 7)}
     actionHref="/content"
     actionLabel="All notes"
   />
 
-  <!-- On Rotation: Expandable Listening Shelf (Above Articles) -->
+  <!-- On Rotation: Ultra-Minimal Listening List -->
   <OnRotationSection playlists={playlists} variant="home" />
 
   <!-- Articles (Priority Centerpiece) -->
-  <section aria-labelledby="recent-articles-heading" class="py-10 border-t border-border">
+  <section aria-labelledby="recent-articles-heading" class="py-8 border-t border-border">
     <div class="flex items-baseline justify-between gap-4 mb-4">
-      <h2 id="recent-articles-heading" class="font-serif text-2xl sm:text-[1.625rem] font-semibold tracking-tight text-fg">
+      <h2 id="recent-articles-heading" class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-fg">
         Articles
       </h2>
       <a
@@ -171,7 +170,7 @@ const personSchema = {
   </section>
 
   <!-- Selected Projects -->
-  <section aria-labelledby="featured-projects-heading" class="py-9 border-t border-border">
+  <section aria-labelledby="featured-projects-heading" class="py-8 border-t border-border">
     <div class="flex items-baseline justify-between gap-4 mb-5">
       <h2 id="featured-projects-heading" class="font-serif text-xl font-semibold tracking-tight text-fg">
         Selected Projects

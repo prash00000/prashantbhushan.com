@@ -54,7 +54,7 @@ const categoryMeta = CATEGORIES[article.category];
         {article.description}
       </p>
 
-      <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-fg-muted">
+      <div class="flex flex-wrap items-center gap-2 pt-1 text-xs text-fg-muted">
         {layout === 'compact' && (
           <>
             <time datetime={article.pubDate.toISOString()} class="tabular-nums">
@@ -67,8 +67,8 @@ const categoryMeta = CATEGORIES[article.category];
         {article.source === 'substack' && (
           <>
             <span aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 font-mono text-[11px] text-fg-muted">
-              <SocialIcons name="Substack" class="w-3 h-3 text-accent" />
+            <span class="inline-flex items-center gap-1 font-mono text-xs text-fg-muted">
+              <SocialIcons name="Substack" class="w-3.5 h-3.5 text-accent" />
               <span>Substack</span>
             </span>
           </>

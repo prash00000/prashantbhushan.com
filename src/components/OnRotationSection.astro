@@ -8,205 +8,75 @@ interface Props {
 }
 
 const { playlists, variant = 'home' } = Astro.props;
-
-function resolveEmbedUrl(playlist: PlaylistItem): string | null {
-  if (playlist.spotifyUrl) {
-    const spMatch = /open\.spotify\.com\/playlist\/([a-zA-Z0-9]+)/.exec(playlist.spotifyUrl);
-    if (spMatch) {
-      return `https://open.spotify.com/embed/playlist/${spMatch[1]}?utm_source=generator`;
-    }
-  }
-  if (playlist.url) {
-    try {
-      const u = new URL(playlist.url);
-      const listId = u.searchParams.get('list');
-      if (listId) {
-        return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}`;
-      }
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
 ---
 
-<section aria-labelledby="music-heading" class={variant === 'home' ? 'pt-4 pb-8 border-t border-border' : 'space-y-4'}>
-  <div class={variant === 'home' ? 'flex items-baseline justify-between gap-4 mb-3.5' : 'flex flex-wrap items-center justify-between gap-2'}>
-    <div class="flex items-center gap-2">
-      {variant === 'about' && <SocialIcons name="YouTubeMusic" class="w-5 h-5 text-accent" />}
-      <h2
-        id="music-heading"
-        class={variant === 'home' ? 'font-serif text-lg sm:text-xl font-semibold tracking-tight text-fg' : 'text-xl font-semibold tracking-tight text-fg'}
-      >
-        {variant === 'about' ? 'On Rotation · Playlists' : 'On Rotation'}
-      </h2>
-    </div>
+<section aria-labelledby="music-heading" class={variant === 'home' ? 'py-8 border-t border-border' : 'space-y-4'}>
+  <div class="flex items-baseline justify-between gap-4 mb-4">
+    <h2
+      id="music-heading"
+      class="font-serif text-xl font-semibold tracking-tight text-fg"
+    >
+      On Rotation
+    </h2>
     <span class="text-xs font-mono text-fg-muted">
-      {variant === 'about' ? 'Curated under IndieArt' : 'YouTube Music & Spotify'}
+      {variant === 'about' ? 'IndieArt' : 'YouTube Music'}
     </span>
   </div>
 
-  <div class={variant === 'home' ? 'grid grid-cols-1 sm:grid-cols-2 items-start gap-3.5' : 'grid grid-cols-1 gap-3.5'}>
-    {playlists.map((playlist, idx) => {
+  <ul class="divide-y divide-border border-y border-border">
+    {playlists.map((playlist) => {
       const iconName = playlist.platform === 'Spotify' ? 'Spotify' : 'YouTubeMusic';
-      const embedUrl = resolveEmbedUrl(playlist);
-      const drawerId = `rotation-drawer-${variant}-${idx}`;
-      const previewSummary = playlist.sampleTracks
-        .slice(0, 2)
+      const artistsHint = playlist.sampleTracks
+        .slice(0, 3)
         .map((t) => t.split(' - ')[0].trim())
         .join(' · ');
 
       return (
-        <article class="playlist-strip rounded-xl px-4 py-3.5 flex flex-col justify-between gap-3 min-w-0">
-          <div class="space-y-2 min-w-0">
-            <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-fg-muted">
-              <span class="truncate text-accent font-medium">
-                {playlist.mood || playlist.platform}
-              </span>
-              <span class="shrink-0 tabular-nums">{playlist.trackCount} tracks</span>
-            </div>
-
-            <div class="flex items-start gap-2.5 min-w-0">
-              <span
-                class="w-7 h-7 mt-0.5 rounded-md bg-accent-soft text-accent border border-border flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                <SocialIcons name={iconName} class="w-4 h-4" />
-              </span>
-              <div class="min-w-0 space-y-0.5">
-                <h3 class="text-sm font-semibold tracking-tight text-fg truncate">
+        <li class="py-3">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <SocialIcons name={iconName} class="w-4 h-4 text-accent shrink-0" />
+                <a
+                  href={playlist.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-sm font-medium text-fg hover:text-accent hover:underline decoration-dashed underline-offset-4 truncate transition-colors"
+                >
                   {playlist.title}
-                </h3>
-                <p class="text-xs text-fg-muted truncate">
-                  {variant === 'about' ? playlist.description : previewSummary}
-                </p>
+                </a>
               </div>
+              <p class="text-xs text-fg-muted pl-6 truncate">
+                {playlist.mood || artistsHint}
+              </p>
             </div>
-          </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-xs">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-4 pl-6 sm:pl-0 shrink-0 text-xs tabular-nums text-fg-muted">
+              <span>{playlist.trackCount} tracks</span>
               <a
                 href={playlist.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 font-medium text-accent hover:underline decoration-dashed underline-offset-4"
+                class="inline-flex items-center gap-1 font-medium text-accent link-dashed"
               >
-                <SocialIcons name="YouTubeMusic" class="w-3.5 h-3.5" />
-                <span>YT Music</span>
-                <SocialIcons name="ArrowUpRight" class="w-3 h-3" />
+                <span>Listen</span>
+                <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
               </a>
-
               {playlist.spotifyUrl && (
-                <>
-                  <span class="text-border-strong" aria-hidden="true">·</span>
-                  <a
-                    href={playlist.spotifyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1 font-medium text-fg-muted hover:text-accent hover:underline decoration-dashed underline-offset-4 transition-colors"
-                  >
-                    <SocialIcons name="Spotify" class="w-3.5 h-3.5" />
-                    <span>Spotify</span>
-                    <SocialIcons name="ArrowUpRight" class="w-3 h-3" />
-                  </a>
-                </>
+                <a
+                  href={playlist.spotifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 font-medium text-fg-muted hover:text-accent link-dashed"
+                >
+                  <span>Spotify</span>
+                  <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
+                </a>
               )}
             </div>
-
-            <button
-              type="button"
-              data-rotation-toggle={drawerId}
-              aria-expanded="false"
-              aria-controls={drawerId}
-              class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border bg-bg text-[11px] font-mono text-fg-muted hover:text-accent hover:border-border-strong cursor-pointer transition-colors"
-            >
-              <span>Tracks &amp; Preview</span>
-            </button>
           </div>
-
-          <div
-            id={drawerId}
-            data-rotation-drawer
-            class="hidden pt-2.5 border-t border-dashed border-border space-y-3"
-          >
-            <ol class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-fg-muted">
-              {playlist.sampleTracks.map((track, trackIdx) => (
-                <li class="flex items-baseline gap-2 min-w-0">
-                  <span class="text-[10px] font-mono tabular-nums text-fg-muted/70 shrink-0">
-                    {String(trackIdx + 1).padStart(2, '0')}
-                  </span>
-                  <span class="truncate">{track}</span>
-                </li>
-              ))}
-            </ol>
-
-            {embedUrl && (
-              <div class="space-y-2">
-                <button
-                  type="button"
-                  data-embed-trigger
-                  data-embed-url={embedUrl}
-                  data-embed-title={playlist.title}
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono text-accent hover:border-border-strong cursor-pointer transition-colors"
-                >
-                  <span>▶ Load in-page preview</span>
-                </button>
-                <div data-embed-slot class="hidden overflow-hidden rounded-lg border border-border bg-bg"></div>
-              </div>
-            )}
-          </div>
-        </article>
+        </li>
       );
     })}
-  </div>
+  </ul>
 </section>
-
-<script>
-  function initOnRotation() {
-    document.querySelectorAll<HTMLButtonElement>('[data-rotation-toggle]').forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = 'true';
-
-      btn.addEventListener('click', () => {
-        const targetId = btn.dataset.rotationToggle;
-        if (!targetId) return;
-        const drawer = document.getElementById(targetId);
-        if (!drawer) return;
-
-        const isHidden = drawer.classList.toggle('hidden');
-        btn.setAttribute('aria-expanded', String(!isHidden));
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-embed-trigger]').forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = 'true';
-
-      btn.addEventListener('click', () => {
-        const embedUrl = btn.dataset.embedUrl;
-        const title = btn.dataset.embedTitle || 'Playlist Preview';
-        const slot = btn.parentElement?.querySelector<HTMLElement>('[data-embed-slot]');
-        if (!embedUrl || !slot) return;
-
-        if (!slot.querySelector('iframe')) {
-          const iframe = document.createElement('iframe');
-          iframe.src = embedUrl;
-          iframe.title = `${title} embed preview`;
-          iframe.width = '100%';
-          iframe.height = embedUrl.includes('spotify.com') ? '152' : '220';
-          iframe.loading = 'lazy';
-          iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-          iframe.className = 'w-full border-0';
-          slot.appendChild(iframe);
-        }
-
-        slot.classList.remove('hidden');
-        btn.classList.add('hidden');
-      });
-    });
-  }
-
-  document.addEventListener('astro:page-load', initOnRotation);
-</script>

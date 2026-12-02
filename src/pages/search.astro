@@ -10,9 +10,9 @@ import { SITE } from '../config/site';
 >
   <section class="space-y-6">
     <div class="space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">Search</h1>
+      <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Search</h1>
       <p class="text-sm sm:text-base text-fg-muted">
-        Search across articles, vibe-coded projects, videos, threads, and legal practice areas.
+        Articles, projects, notes, and practice areas.
       </p>
     </div>
 
@@ -26,7 +26,7 @@ import { SITE } from '../config/site';
           type="search"
           aria-label="Search site content"
           autocomplete="off"
-          placeholder="Search titles, topics, tags, or stack (e.g. law, cli, ai)..."
+          placeholder="Search articles, projects, tags"
           class="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-surface text-sm sm:text-base text-fg placeholder:text-fg-muted/70 focus:border-accent"
         />
       </div>
@@ -52,7 +52,7 @@ import { SITE } from '../config/site';
     </div>
 
     <p id="search-status" class="text-xs font-mono text-fg-muted">
-      Loading index...
+      Loading index
     </p>
 
     <ul id="search-results" class="divide-y divide-border/70"></ul>

@@ -51,7 +51,7 @@ const sourceButtons = [
   <section class="space-y-7">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <div class="space-y-1.5">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">Articles</h1>
+        <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Articles</h1>
         <p class="text-sm sm:text-base text-fg-muted">
           Curated essays from{' '}
           <a
@@ -71,18 +71,18 @@ const sourceButtons = [
             href={SITE.newsletter.substackUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 py-1 text-xs font-mono text-fg-muted hover:text-accent link-dashed"
+            class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
           >
-            <SocialIcons name="Substack" class="w-3.5 h-3.5 text-accent" />
+            <SocialIcons name="Substack" class="w-4 h-4 text-accent" />
             <span>Substack</span>
-            <SocialIcons name="ArrowUpRight" class="w-3 h-3" />
+            <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
           </a>
         )}
         <a
           href="/rss.xml"
-          class="inline-flex items-center gap-1.5 py-1 text-xs font-mono text-fg-muted hover:text-accent link-dashed"
+          class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
         >
-          <SocialIcons name="RSS" class="w-3.5 h-3.5 text-accent" />
+          <SocialIcons name="RSS" class="w-4 h-4 text-accent" />
           <span>RSS Feed</span>
         </a>
       </div>
@@ -90,25 +90,25 @@ const sourceButtons = [
 
     {curatedArticles.length > 0 && (
       <section aria-labelledby="curated-heading" class="space-y-3 pt-1">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="curated-heading" class="text-xs font-mono uppercase tracking-wider text-fg-muted font-semibold">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 id="curated-heading" class="font-serif text-base font-semibold text-fg">
             Curated Highlights
           </h2>
-          <span class="text-xs font-mono text-fg-muted">Long-form picks</span>
+          <span class="text-xs text-fg-muted">Featured essays</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           {curatedArticles.map((article) => (
             <a
               href={`/articles/${article.id}`}
               class="group surface-card flex flex-col justify-between gap-3 rounded-xl p-4"
             >
               <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-fg-muted">
+                <div class="flex items-center justify-between gap-2 text-xs text-fg-muted">
                   <span class="text-accent font-medium">{CATEGORIES[article.category].short}</span>
                   {article.source === 'substack' ? (
-                    <span class="inline-flex items-center gap-1">
-                      <SocialIcons name="Substack" class="w-3 h-3 text-accent" />
+                    <span class="inline-flex items-center gap-1 font-mono text-[11px]">
+                      <SocialIcons name="Substack" class="w-3.5 h-3.5 text-accent" />
                       <span>Substack</span>
                     </span>
                   ) : (
@@ -116,7 +116,7 @@ const sourceButtons = [
                   )}
                 </div>
 
-                <h3 class="font-serif text-[1.02rem] font-semibold leading-snug text-fg group-hover:text-accent transition-colors">
+                <h3 class="font-serif text-base font-semibold leading-snug text-fg group-hover:text-accent transition-colors">
                   {article.title}
                 </h3>
 
@@ -125,7 +125,7 @@ const sourceButtons = [
                 </p>
               </div>
 
-              <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-fg-muted pt-1 border-t border-border">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono text-fg-muted pt-2 border-t border-border">
                 <time datetime={article.pubDate.toISOString()}>{formatDate(article.pubDate)}</time>
                 <span class="tabular-nums">{article.readingTime}</span>
               </div>
@@ -165,19 +165,19 @@ const sourceButtons = [
       )}
     </div>
 
-    <div id="articles-archive" class="space-y-10 pt-2">
+    <div id="articles-archive" class="space-y-8 pt-2">
       {yearGroups.map((yearGroup) => (
         <section data-year-group class="space-y-6">
-          <h2 class="text-xl font-bold text-fg border-b border-border-strong pb-2 flex items-baseline gap-2">
+          <h2 class="font-serif text-xl font-semibold text-fg border-b border-border-strong pb-2 flex items-baseline gap-2">
             <span class="tabular-nums">{yearGroup.year}</span>
             <sup data-year-count class="text-xs font-mono tabular-nums text-fg-muted font-normal">{yearGroup.count}</sup>
           </h2>
 
           {yearGroup.months.map((monthGroup) => (
             <div data-month-group class="space-y-2 sm:grid sm:grid-cols-[120px_1fr] sm:gap-6">
-              <h3 class="text-sm font-mono font-semibold text-fg-muted pt-3.5">
+              <h3 class="text-sm font-mono font-medium text-fg-muted pt-4">
                 <span>{monthGroup.monthName}</span>
-                <sup data-month-count class="text-[11px] font-normal tabular-nums ml-1">{monthGroup.articles.length}</sup>
+                <sup data-month-count class="text-xs font-normal tabular-nums ml-1">{monthGroup.articles.length}</sup>
               </h3>
 
               <ul class="divide-y divide-border">
