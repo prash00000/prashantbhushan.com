@@ -11,6 +11,7 @@ const HANDLE = process.env.SUBSTACK_HANDLE || 'prashantbasthana';
 const PROFILE_ID = process.env.SUBSTACK_PROFILE_ID || '19899938';
 const PROFILE_URL = `https://substack.com/@${HANDLE}`;
 const FEED_API_URL = `https://substack.com/api/v1/reader/feed/profile/${encodeURIComponent(PROFILE_ID)}`;
+const PUBLICATION_RSS_URL = process.env.SUBSTACK_FEED_URL || 'https://lisprashant.substack.com/feed';
 const MAX_ITEMS = Number(process.env.SUBSTACK_SYNC_LIMIT || 12);
 const FORCE_BROWSER = process.argv.includes('--browser');
 
@@ -136,6 +137,52 @@ async function fetchFromSubstackApi() {
   return parsed;
 }
 
+function decodeXml(str) {
+  return String(str || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchFromPublicationRss() {
+  const res = await fetch(PUBLICATION_RSS_URL, {
+    signal: AbortSignal.timeout(8000),
+    headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'Mozilla/5.0' },
+  });
+  if (!res.ok) throw new Error(`Publication RSS returned ${res.status}`);
+  const xml = await res.text();
+  const blocks = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  const parsed = [];
+  for (const block of blocks) {
+    const getTag = (t) => (new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`, 'i').exec(block)?.[1] || '').trim();
+    const title = decodeXml(getTag('title'));
+    const url = decodeXml(getTag('link'));
+    const rawDate = decodeXml(getTag('pubDate'));
+    const description = decodeXml(getTag('description')) || title;
+    if (!title || !url) continue;
+    const pubDate = rawDate ? new Date(rawDate) : new Date();
+    if (Number.isNaN(pubDate.valueOf())) continue;
+    const slug = url.split('/p/')[1]?.replace(/[^a-z0-9-_]/gi, '') || String(pubDate.valueOf());
+    parsed.push({
+      id: `pub-${slug}`,
+      url,
+      pubDate: pubDate.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      title,
+      description,
+      bodyText: description,
+      format: 'Article',
+    });
+  }
+  return parsed;
+}
+
 async function fetchFromExternalBrowser() {
   mkdirSync(PROFILE_DIR, { recursive: true });
   const executablePath = findExternalBrowserExecutable();
@@ -201,11 +248,20 @@ async function fetchFromExternalBrowser() {
 async function main() {
   let items = [];
   if (!FORCE_BROWSER) {
-    try {
-      items = await fetchFromSubstackApi();
-      console.log(`Fetched ${items.length} authored Substack item(s) from public API.`);
-    } catch (err) {
-      console.warn(`Substack API fallback (${err.message}), trying external browser...`);
+    const [notesRes, pubRes] = await Promise.allSettled([
+      fetchFromSubstackApi(),
+      fetchFromPublicationRss(),
+    ]);
+    if (notesRes.status === 'fulfilled') {
+      items.push(...notesRes.value);
+      console.log(`Fetched ${notesRes.value.length} authored Substack Note(s) from public API.`);
+    }
+    if (pubRes.status === 'fulfilled') {
+      items.push(...pubRes.value);
+      console.log(`Fetched ${pubRes.value.length} Substack article(s) from ${PUBLICATION_RSS_URL}.`);
+    }
+    if (notesRes.status === 'rejected' && pubRes.status === 'rejected') {
+      console.warn('Substack API/RSS unavailable, trying external browser...');
       items = await fetchFromExternalBrowser();
     }
   } else {

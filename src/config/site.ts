@@ -144,7 +144,7 @@ export const SITE = {
     heading: 'Weekly Journal',
     description:
       'Notes on court rulings, civil liberties, personal boundaries, and new builds via Substack.',
-    substackUrl: 'https://substack.com/@prashantbasthana',
+    substackUrl: 'https://lisprashant.substack.com',
     actionUrl: '', // Optional: paste a direct form POST endpoint if desired
     placeholderEmail: 'you@domain.com',
   },

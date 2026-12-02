@@ -42,6 +42,7 @@ interface SubstackFeedItem {
 
 const DEFAULT_SUBSTACK_PROFILE_ID = '19899938';
 const DEFAULT_SUBSTACK_HANDLE = 'prashantbasthana';
+const DEFAULT_SUBSTACK_FEED_URL = 'https://lisprashant.substack.com/feed';
 const UPSTREAM_TIMEOUT_MS = 2500;
 
 function readEnv(key: string): string | undefined {
@@ -255,10 +256,10 @@ export async function fetchSubstackNotes(): Promise<DispatchItem[]> {
   return parseSubstackProfileItems(data.items ?? [], handle);
 }
 
-export async function fetchXPostsFromRss(): Promise<DispatchItem[]> {
-  const rssUrl = readEnv('X_RSS_URL');
-  if (!rssUrl) return [];
-
+async function fetchRssOrAtomUrl(
+  rssUrl: string,
+  platform: DispatchPlatform,
+): Promise<DispatchItem[]> {
   const res = await fetch(rssUrl, {
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     headers: {
@@ -268,11 +269,23 @@ export async function fetchXPostsFromRss(): Promise<DispatchItem[]> {
   });
 
   if (!res.ok) {
-    throw new Error(`X RSS feed returned ${res.status}`);
+    throw new Error(`${platform} RSS feed returned ${res.status}`);
   }
 
   const xml = await res.text();
-  return parseRssOrAtomFeed(xml, 'thread');
+  return parseRssOrAtomFeed(xml, platform);
+}
+
+export async function fetchSubstackPublicationFeed(): Promise<DispatchItem[]> {
+  const feedUrl = readEnv('SUBSTACK_FEED_URL') || DEFAULT_SUBSTACK_FEED_URL;
+  if (!feedUrl) return [];
+  return fetchRssOrAtomUrl(feedUrl, 'substack');
+}
+
+export async function fetchXPostsFromRss(): Promise<DispatchItem[]> {
+  const rssUrl = readEnv('X_RSS_URL');
+  if (!rssUrl) return [];
+  return fetchRssOrAtomUrl(rssUrl, 'thread');
 }
 
 export function creatorEntryToDispatch(entry: CreatorEntry): DispatchItem {
@@ -292,21 +305,26 @@ export async function getMergedCreatorDispatches(
   localEntries: readonly CreatorEntry[],
 ): Promise<DispatchItem[]> {
   const startedAt = performance.now();
-  const [substackRes, xRes] = await Promise.allSettled([
+  const [notesRes, pubFeedRes, xRes] = await Promise.allSettled([
     fetchSubstackNotes(),
+    fetchSubstackPublicationFeed(),
     fetchXPostsFromRss(),
   ]);
 
-  const substackItems = substackRes.status === 'fulfilled' ? substackRes.value : [];
+  const substackItems = [
+    ...(notesRes.status === 'fulfilled' ? notesRes.value : []),
+    ...(pubFeedRes.status === 'fulfilled' ? pubFeedRes.value : []),
+  ];
   const xItems = xRes.status === 'fulfilled' ? xRes.value : [];
   const hasAnyFailure =
-    substackRes.status === 'rejected' ||
+    notesRes.status === 'rejected' ||
+    pubFeedRes.status === 'rejected' ||
     (Boolean(readEnv('X_RSS_URL')) && xRes.status === 'rejected');
 
   metric('feed_sync.duration_ms', Math.round(performance.now() - startedAt));
   metric('feed_sync.fetch', 1, {
     outcome: hasAnyFailure ? 'partial' : 'success',
-    substack_ok: String(substackRes.status === 'fulfilled'),
+    substack_ok: String(notesRes.status === 'fulfilled' && pubFeedRes.status === 'fulfilled'),
     x_ok: String(xRes.status === 'fulfilled'),
   });
 
