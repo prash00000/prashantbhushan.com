@@ -43,6 +43,11 @@ export interface FeedConfig {
   xHandle: string;
 }
 
+export interface CurationConfig {
+  featuredArticleSlugs: string[];
+  substackDefaultCategory: ArticleCategory;
+}
+
 export const CATEGORIES = {
   law: { label: 'Law & Litigation', short: 'Law' },
   vibecoding: { label: 'Vibe Coding', short: 'Code' },
@@ -61,6 +66,10 @@ export const SITE = {
   phone: (person as { phone?: string }).phone || '',
   avatarSrc: (person.avatarSrc || null) as string | null,
   feeds: person.feeds as FeedConfig,
+  curation: ((person as { curation?: CurationConfig }).curation || {
+    featuredArticleSlugs: [],
+    substackDefaultCategory: 'essay',
+  }) as CurationConfig,
   roles: person.roles as RolePillar[],
   socials: person.socials as SocialLink[],
   playlists: person.playlists as PlaylistItem[],

@@ -1,5 +1,5 @@
 import { metric } from '@vercel/functions';
-import { SITE } from '../config/site';
+import { type ArticleCategory, SITE } from '../config/site';
 import type { CreatorEntry } from './content';
 
 export type DispatchPlatform =
@@ -55,7 +55,21 @@ function readEnv(key: string): string | undefined {
   return fromVite || process.env[key];
 }
 
-function decodeHtmlEntities(input: string): string {
+export interface LiveSubstackArticle {
+  slug: string;
+  title: string;
+  description: string;
+  pubDate: Date;
+  externalUrl: string;
+  htmlContent: string;
+  plainText: string;
+  headings: Array<{ depth: 2 | 3; slug: string; text: string }>;
+  category: ArticleCategory;
+  tags: string[];
+  heroImage?: string;
+}
+
+export function decodeHtmlEntities(input: string): string {
   return input
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&amp;/g, '&')
@@ -126,32 +140,13 @@ export function parseSubstackProfileItems(
     if (contextType.includes('restack')) continue;
 
     const isAuthoredNote = item.type === 'comment' && contextType === 'note';
-    const isAuthoredPost = item.type === 'post';
-    if (!isAuthoredNote && !isAuthoredPost) continue;
+    if (!isAuthoredNote) continue;
 
-    const rawDate = item.context?.timestamp || item.comment?.date || item.post?.post_date;
+    const rawDate = item.context?.timestamp || item.comment?.date;
     const pubDate = rawDate ? new Date(rawDate) : new Date();
     if (Number.isNaN(pubDate.valueOf())) continue;
 
-    if (isAuthoredPost && item.post?.canonical_url) {
-      const title = cleanPlainText(item.post.title || 'Substack Essay');
-      const description = cleanPlainText(
-        item.post.subtitle || item.post.truncated_body_text || title,
-      );
-      parsed.push({
-        id: `substack-${item.entity_key || item.post.canonical_url}`,
-        title,
-        description,
-        pubDate,
-        platform: 'substack',
-        url: item.post.canonical_url,
-        durationOrFormat: 'Post',
-        source: 'live',
-      });
-      continue;
-    }
-
-    if (isAuthoredNote && item.entity_key && item.comment?.body) {
+    if (item.entity_key && item.comment?.body) {
       const { title, description } = splitNoteHeadline(item.comment.body);
       parsed.push({
         id: `substack-${item.entity_key}`,
@@ -279,7 +274,7 @@ async function fetchRssOrAtomUrl(
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     headers: {
       Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
-      'User-Agent': 'prashantbhushan.com/1.0 (+https://prashantbhushancom.vercel.app)',
+      'User-Agent': `${SITE.handle || 'site'}/1.0`,
     },
   });
 
@@ -289,12 +284,6 @@ async function fetchRssOrAtomUrl(
 
   const xml = await res.text();
   return parseRssOrAtomFeed(xml, platform);
-}
-
-export async function fetchSubstackPublicationFeed(): Promise<DispatchItem[]> {
-  const feedUrl = readEnv('SUBSTACK_FEED_URL') || DEFAULT_SUBSTACK_FEED_URL;
-  if (!feedUrl) return [];
-  return fetchRssOrAtomUrl(feedUrl, 'substack');
 }
 
 export async function fetchXPostsFromRss(): Promise<DispatchItem[]> {
@@ -316,41 +305,171 @@ export function creatorEntryToDispatch(entry: CreatorEntry): DispatchItem {
   };
 }
 
+function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'section';
+}
+
+function inferArticleCategory(text: string): ArticleCategory {
+  const lower = text.toLowerCase();
+  if (
+    /\b(supreme court|high court|article\s*\d+|constitution|jurisprudence|litigation|statut|habeas|detention|bail|law|legal|court|ipc|bns|crpc|bnss|rti|judiciary)\b/.test(
+      lower,
+    )
+  ) {
+    return 'law';
+  }
+  if (
+    /\b(vibe\s*cod|software|typescript|javascript|react|astro|electron|erp|github|cli|api|code|architecture|open-source|ai\s*agent)\b/.test(
+      lower,
+    )
+  ) {
+    return 'vibecoding';
+  }
+  return SITE.curation.substackDefaultCategory || 'essay';
+}
+
+export function sanitizeSubstackHtml(rawHtml: string): {
+  html: string;
+  headings: Array<{ depth: 2 | 3; slug: string; text: string }>;
+  heroImage?: string;
+} {
+  const unwrapped = rawHtml.replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1').trim();
+  const headings: Array<{ depth: 2 | 3; slug: string; text: string }> = [];
+
+  let cleaned = unwrapped
+    .replace(/<(script|style|iframe|object|embed|noscript|form)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<div\b[^>]*class=["'][^"']*subscription-widget[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1="#"')
+    .replace(/<img\b[^>]*(?:open\?token=|width=["']?1["']?|height=["']?1["']?)[^>]*\/?>/gi, '');
+
+  // Assign deterministic IDs to h2/h3 headings for Table of Contents anchors.
+  cleaned = cleaned.replace(/<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi, (_, tag, attrs, inner) => {
+    const depth = tag.toLowerCase() === 'h2' ? 2 : 3;
+    const text = cleanPlainText(inner);
+    if (!text) return '';
+    const existingId = /\bid\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
+    const slug = existingId || slugifyHeading(text);
+    headings.push({ depth, slug, text });
+    const nextAttrs = existingId ? attrs : `${attrs} id="${slug}"`;
+    return `<${tag}${nextAttrs}>${inner}</${tag}>`;
+  });
+
+  // Extract first content image URL if useful for OpenGraph/metadata, skipping empty icons.
+  const firstImg = /<img\b[^>]*src=["']([^"']+)["']/i.exec(cleaned)?.[1];
+  return { html: cleaned, headings, heroImage: firstImg };
+}
+
+export function parseSubstackArticlesRss(xml: string): LiveSubstackArticle[] {
+  const rssItems = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  const parsed: LiveSubstackArticle[] = [];
+
+  for (const block of rssItems) {
+    const rawTitle = extractXmlTag(block, 'title');
+    const rawLink = extractXmlTag(block, 'link');
+    const rawDate = extractXmlTag(block, 'pubDate');
+    const rawDesc = extractXmlTag(block, 'description');
+    const rawContent = extractXmlTag(block, 'content:encoded') || rawDesc;
+
+    const title = cleanPlainText(rawTitle);
+    const externalUrl = decodeHtmlEntities(rawLink).replace(/<[^>]+>/g, '').trim();
+    if (!title || !externalUrl) continue;
+
+    const pubDate = rawDate ? new Date(rawDate) : new Date();
+    if (Number.isNaN(pubDate.valueOf())) continue;
+
+    const slug =
+      externalUrl
+        .split('/p/')[1]
+        ?.split(/[?#]/)[0]
+        ?.replace(/[^a-z0-9-_]/gi, '')
+        .toLowerCase() || `substack-${pubDate.valueOf()}`;
+
+    const rawCategories = [...block.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)]
+      .map((m) => cleanPlainText(m[1]).toLowerCase())
+      .filter(Boolean);
+
+    const { html, headings, heroImage } = sanitizeSubstackHtml(rawContent);
+    const plainText = cleanPlainText(rawContent);
+    const description = cleanPlainText(rawDesc) || plainText.slice(0, 180) || title;
+    const category = inferArticleCategory(`${title} ${description} ${rawCategories.join(' ')}`);
+    const tags = [...new Set(['substack', ...rawCategories])].slice(0, 5);
+
+    parsed.push({
+      slug,
+      title,
+      description,
+      pubDate,
+      externalUrl,
+      htmlContent: html,
+      plainText,
+      headings,
+      category,
+      tags,
+      heroImage,
+    });
+  }
+
+  return parsed;
+}
+
+export async function fetchLiveSubstackArticles(): Promise<LiveSubstackArticle[]> {
+  const feedUrl = readEnv('SUBSTACK_FEED_URL') || DEFAULT_SUBSTACK_FEED_URL;
+  if (!feedUrl) return [];
+
+  try {
+    const res = await fetch(feedUrl, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      headers: {
+        Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
+        'User-Agent': `${SITE.handle || 'site'}/1.0`,
+      },
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    return parseSubstackArticlesRss(xml);
+  } catch {
+    return [];
+  }
+}
+
 export async function getMergedCreatorDispatches(
   localEntries: readonly CreatorEntry[],
 ): Promise<DispatchItem[]> {
   const startedAt = performance.now();
-  const [notesRes, pubFeedRes, xRes] = await Promise.allSettled([
+  const [notesRes, xRes] = await Promise.allSettled([
     fetchSubstackNotes(),
-    fetchSubstackPublicationFeed(),
     fetchXPostsFromRss(),
   ]);
 
-  const substackItems = [
-    ...(notesRes.status === 'fulfilled' ? notesRes.value : []),
-    ...(pubFeedRes.status === 'fulfilled' ? pubFeedRes.value : []),
-  ];
+  const substackItems = notesRes.status === 'fulfilled' ? notesRes.value : [];
   const xItems = xRes.status === 'fulfilled' ? xRes.value : [];
   const hasAnyFailure =
     notesRes.status === 'rejected' ||
-    pubFeedRes.status === 'rejected' ||
     (Boolean(readEnv('X_RSS_URL')) && xRes.status === 'rejected');
 
   metric('feed_sync.duration_ms', Math.round(performance.now() - startedAt));
   metric('feed_sync.fetch', 1, {
     outcome: hasAnyFailure ? 'partial' : 'success',
-    substack_ok: String(notesRes.status === 'fulfilled' && pubFeedRes.status === 'fulfilled'),
+    substack_ok: String(notesRes.status === 'fulfilled'),
     x_ok: String(xRes.status === 'fulfilled'),
   });
 
-  // Archive entries seeded first so hand-curated titles/descriptions take precedence
-  // for existing URLs, while any new live post flows automatically to the top.
+  // Short-form social stream only: Substack Notes, X Posts & playlists.
+  // Any publication essays (/p/...) belong in Articles instead.
   const deduped = new Map<string, DispatchItem>();
   for (const entry of localEntries) {
+    if (entry.data.durationOrFormat === 'Article' || /\.substack\.com\/p\//i.test(entry.data.url)) {
+      continue;
+    }
     const item = creatorEntryToDispatch(entry);
     deduped.set(normalizeUrlKey(item.url), item);
   }
   for (const liveItem of [...substackItems, ...xItems]) {
+    if (/\.substack\.com\/p\//i.test(liveItem.url)) continue;
     const key = normalizeUrlKey(liveItem.url);
     if (!deduped.has(key)) {
       deduped.set(key, liveItem);

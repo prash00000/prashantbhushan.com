@@ -10,10 +10,10 @@ import SocialIcons, { type IconName } from '../components/SocialIcons.astro';
 import { type PlaylistItem, SITE } from '../config/site';
 import {
   formatDate,
-  getPublishedArticles,
   getSortedProjects,
   getSortedCreatorItems,
 } from '../utils/content';
+import { getMergedArticles } from '../utils/articles';
 import { getMergedCreatorDispatches } from '../utils/liveFeed';
 
 Astro.response.headers.set(
@@ -21,7 +21,7 @@ Astro.response.headers.set(
   'public, s-maxage=900, stale-while-revalidate=3600',
 );
 
-const articles = await getPublishedArticles();
+const articles = await getMergedArticles();
 const recentArticles = articles.slice(0, 6);
 
 const projects = await getSortedProjects();

@@ -9,10 +9,11 @@ interface Props {
   ogType?: 'website' | 'article';
   pubDate?: Date;
   updatedDate?: Date;
+  canonicalUrl?: string;
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description, ogType, pubDate, updatedDate, structuredData } = Astro.props;
+const { title, description, ogType, pubDate, updatedDate, canonicalUrl, structuredData } = Astro.props;
 ---
 
 <!doctype html>
@@ -24,6 +25,7 @@ const { title, description, ogType, pubDate, updatedDate, structuredData } = Ast
       ogType={ogType}
       pubDate={pubDate}
       updatedDate={updatedDate}
+      canonicalUrl={canonicalUrl}
       structuredData={structuredData}
     />
   </head>

@@ -1,24 +1,27 @@
 ---
 import { CATEGORIES } from '../config/site';
-import { type ArticleEntry, formatDate, getReadingTime, slugifyTag } from '../utils/content';
+import { type UnifiedArticle, toUnifiedArticle } from '../utils/articles';
+import { type ArticleEntry, formatDate, slugifyTag } from '../utils/content';
+import SocialIcons from './SocialIcons.astro';
 
 interface Props {
-  article: ArticleEntry;
+  article: UnifiedArticle | ArticleEntry;
   showTags?: boolean;
   layout?: 'timeline' | 'compact';
   headingLevel?: 'h3' | 'h4';
 }
 
-const { article, showTags = false, layout = 'timeline', headingLevel = 'h3' } = Astro.props;
+const { article: rawArticle, showTags = false, layout = 'timeline', headingLevel = 'h3' } = Astro.props;
+const article = toUnifiedArticle(rawArticle);
 const HeadingTag = headingLevel;
-const readingTime = getReadingTime(article.body);
-const categoryMeta = CATEGORIES[article.data.category];
+const categoryMeta = CATEGORIES[article.category];
 ---
 
 <li
   class="group py-4 sm:py-5"
   data-article-item
-  data-category={article.data.category}
+  data-category={article.category}
+  data-source={article.source}
 >
   <article
     class:list={[
@@ -29,10 +32,10 @@ const categoryMeta = CATEGORIES[article.data.category];
   >
     {layout === 'timeline' && (
       <time
-        datetime={article.data.pubDate.toISOString()}
+        datetime={article.pubDate.toISOString()}
         class="text-xs font-medium tabular-nums text-fg-muted shrink-0"
       >
-        {formatDate(article.data.pubDate)}
+        {formatDate(article.pubDate)}
       </time>
     )}
 
@@ -43,31 +46,40 @@ const categoryMeta = CATEGORIES[article.data.category];
           transition:name={`article-title-${article.id}`}
           class="text-fg group-hover:text-accent hover:underline decoration-dashed underline-offset-4 transition-colors"
         >
-          {article.data.title}
+          {article.title}
         </a>
       </HeadingTag>
 
       <p class="text-sm text-fg-muted leading-relaxed max-w-[54ch]">
-        {article.data.description}
+        {article.description}
       </p>
 
       <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-fg-muted">
         {layout === 'compact' && (
           <>
-            <time datetime={article.data.pubDate.toISOString()} class="tabular-nums">
-              {formatDate(article.data.pubDate)}
+            <time datetime={article.pubDate.toISOString()} class="tabular-nums">
+              {formatDate(article.pubDate)}
             </time>
             <span aria-hidden="true">·</span>
           </>
         )}
         <span class="font-medium text-accent">{categoryMeta.label}</span>
+        {article.source === 'substack' && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span class="inline-flex items-center gap-1 font-mono text-[11px] text-fg-muted">
+              <SocialIcons name="Substack" class="w-3 h-3 text-accent" />
+              <span>Substack</span>
+            </span>
+          </>
+        )}
         <span aria-hidden="true">·</span>
-        <span class="tabular-nums">{readingTime}</span>
+        <span class="tabular-nums">{article.readingTime}</span>
       </div>
 
-      {showTags && article.data.tags.length > 0 && (
+      {showTags && article.tags.length > 0 && (
         <div class="flex flex-wrap gap-x-3 gap-y-1 pt-1">
-          {article.data.tags.map((tag) => (
+          {article.tags.map((tag) => (
             <a
               href={`/tags/${slugifyTag(tag)}`}
               class="inline-flex items-center gap-0.5 text-xs font-mono text-fg-muted hover:text-accent link-dashed"

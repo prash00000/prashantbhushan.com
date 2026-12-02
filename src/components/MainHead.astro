@@ -9,6 +9,7 @@ interface Props {
   ogType?: 'website' | 'article';
   pubDate?: Date;
   updatedDate?: Date;
+  canonicalUrl?: string;
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -18,10 +19,13 @@ const {
   ogType = 'website',
   pubDate,
   updatedDate,
+  canonicalUrl,
   structuredData,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE.siteUrl);
+const canonicalURL = canonicalUrl
+  ? new URL(canonicalUrl)
+  : new URL(Astro.url.pathname, Astro.site ?? SITE.siteUrl);
 const ogImageURL = new URL('/og-image.png', Astro.site ?? SITE.siteUrl);
 ---
 

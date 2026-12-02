@@ -1,73 +1,67 @@
 ---
+export const prerender = false;
+
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NewsletterBox from '../../components/NewsletterBox.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import SocialIcons from '../../components/SocialIcons.astro';
 import { CATEGORIES, SITE } from '../../config/site';
-import {
-  type ArticleEntry,
-  formatDate,
-  getPublishedArticles,
-  getReadingTime,
-  slugifyTag,
-} from '../../utils/content';
+import { findArticleBySlug } from '../../utils/articles';
+import { formatDate, slugifyTag } from '../../utils/content';
 
-interface Props {
-  article: ArticleEntry;
-  prevArticle: ArticleEntry | null;
-  nextArticle: ArticleEntry | null;
+Astro.response.headers.set(
+  'Cache-Control',
+  'public, s-maxage=900, stale-while-revalidate=3600',
+);
+
+const slugParam = Astro.params.slug || '';
+const { article, prevArticle, nextArticle } = await findArticleBySlug(slugParam);
+
+if (!article) {
+  return Astro.rewrite('/404');
 }
 
-export async function getStaticPaths() {
-  const articles = await getPublishedArticles();
-  return articles.map((article, index) => ({
-    params: { slug: article.id },
-    props: {
-      article,
-      nextArticle: index > 0 ? articles[index - 1] : null,
-      prevArticle: index < articles.length - 1 ? articles[index + 1] : null,
-    },
-  }));
-}
-
-const { article, prevArticle, nextArticle } = Astro.props;
-const { Content, headings } = await render(article);
-const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
-const readingTime = getReadingTime(article.body);
-const categoryMeta = CATEGORIES[article.data.category];
+const renderedEntry = article.entry && !article.htmlContent ? await render(article.entry) : null;
+const Content = renderedEntry?.Content;
+const tocHeadings = (renderedEntry?.headings ?? article.headings ?? []).filter(
+  (h) => h.depth >= 2 && h.depth <= 3,
+);
+const categoryMeta = CATEGORIES[article.category];
 const categoryClassMap: Record<keyof typeof CATEGORIES, string> = {
   law: 'cat-law',
   vibecoding: 'cat-code',
   creator: 'cat-media',
   essay: 'cat-writing',
 };
-const articleUrl = new URL(`/articles/${article.id}`, Astro.site ?? SITE.siteUrl).toString();
-const shareText = encodeURIComponent(`${article.data.title} by ${SITE.handle}`);
-const encodedUrl = encodeURIComponent(articleUrl);
+const localArticleUrl = new URL(`/articles/${article.id}`, Astro.site ?? SITE.siteUrl).toString();
+const canonicalUrl = article.externalUrl || localArticleUrl;
+const shareText = encodeURIComponent(`${article.title} by ${SITE.handle}`);
+const encodedUrl = encodeURIComponent(localArticleUrl);
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
-  headline: article.data.title,
-  description: article.data.description,
-  datePublished: article.data.pubDate.toISOString(),
-  ...(article.data.updatedDate && { dateModified: article.data.updatedDate.toISOString() }),
+  headline: article.title,
+  description: article.description,
+  datePublished: article.pubDate.toISOString(),
+  ...(article.updatedDate && { dateModified: article.updatedDate.toISOString() }),
   author: {
     '@type': 'Person',
     name: SITE.name,
     url: (Astro.site ?? new URL(SITE.siteUrl)).toString(),
   },
-  mainEntityOfPage: articleUrl,
-  keywords: article.data.tags.join(', '),
+  mainEntityOfPage: canonicalUrl,
+  keywords: article.tags.join(', '),
 };
 ---
 
 <BaseLayout
-  title={`${article.data.title} | ${SITE.name}`}
-  description={article.data.description}
+  title={`${article.title} | ${SITE.name}`}
+  description={article.description}
   ogType="article"
-  pubDate={article.data.pubDate}
-  updatedDate={article.data.updatedDate}
+  pubDate={article.pubDate}
+  updatedDate={article.updatedDate}
+  canonicalUrl={article.externalUrl}
   structuredData={articleSchema}
 >
   <ReadingProgress />
@@ -86,51 +80,67 @@ const articleSchema = {
         transition:name={`article-title-${article.id}`}
         class="text-2xl sm:text-3xl font-bold tracking-tight text-accent leading-tight"
       >
-        {article.data.title}
+        {article.title}
       </h1>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-fg-muted">
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="inline-flex items-center gap-1.5 italic">
             <SocialIcons name="Calendar" class="w-3.5 h-3.5" />
-            <time datetime={article.data.pubDate.toISOString()}>
-              {formatDate(article.data.pubDate, 'long')}
+            <time datetime={article.pubDate.toISOString()}>
+              {formatDate(article.pubDate, 'long')}
             </time>
           </span>
-          {article.data.updatedDate && (
+          {article.updatedDate && (
             <>
               <span aria-hidden="true">·</span>
               <span class="italic">
                 Updated{' '}
-                <time datetime={article.data.updatedDate.toISOString()}>
-                  {formatDate(article.data.updatedDate, 'short')}
+                <time datetime={article.updatedDate.toISOString()}>
+                  {formatDate(article.updatedDate, 'short')}
                 </time>
               </span>
             </>
           )}
           <span aria-hidden="true">·</span>
-          <span class="tabular-nums">{readingTime}</span>
+          <span class="tabular-nums">{article.readingTime}</span>
           <span aria-hidden="true">·</span>
-          <span class:list={['cat-pill', categoryClassMap[article.data.category]]}>
+          <span class:list={['cat-pill', categoryClassMap[article.category]]}>
             {categoryMeta.label}
           </span>
         </div>
 
-        <a
-          href={`/articles/${article.id}.md`}
-          class="inline-flex items-center gap-1 text-fg-muted hover:text-accent link-dashed"
-        >
-          <SocialIcons name="FileText" class="w-3.5 h-3.5" />
-          <span>View .md</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+          {article.externalUrl && (
+            <a
+              href={article.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-border text-accent hover:border-border-strong transition-colors"
+            >
+              <SocialIcons name="Substack" class="w-3.5 h-3.5" />
+              <span>Originally on Substack</span>
+              <SocialIcons name="ArrowUpRight" class="w-3 h-3" />
+            </a>
+          )}
+          {article.entry && (
+            <a
+              href={`/articles/${article.id}.md`}
+              class="inline-flex items-center gap-1 text-fg-muted hover:text-accent link-dashed"
+            >
+              <SocialIcons name="FileText" class="w-3.5 h-3.5" />
+              <span>View .md</span>
+            </a>
+          )}
+        </div>
       </div>
     </div>
 
-    {article.data.heroImage && (
+    {article.heroImage && !article.htmlContent && (
       <figure class="overflow-hidden rounded-xl border border-border">
         <img
-          src={article.data.heroImage}
-          alt={article.data.heroAlt ?? article.data.title}
+          src={article.heroImage}
+          alt={article.heroAlt ?? article.title}
           loading="lazy"
           decoding="async"
           class="w-full h-auto object-cover"
@@ -164,15 +174,19 @@ const articleSchema = {
     )}
 
     <div class="prose pt-2">
-      <Content />
+      {article.htmlContent ? (
+        <Fragment set:html={article.htmlContent} />
+      ) : (
+        Content && <Content />
+      )}
     </div>
 
     <NewsletterBox compact />
 
-    {article.data.tags.length > 0 && (
+    {article.tags.length > 0 && (
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
         <span class="text-xs font-mono text-fg-muted">Tags:</span>
-        {article.data.tags.map((tag) => (
+        {article.tags.map((tag) => (
           <a
             href={`/tags/${slugifyTag(tag)}`}
             class="inline-flex items-center gap-0.5 text-sm font-mono text-fg-muted hover:text-accent link-dashed"
@@ -206,7 +220,7 @@ const articleSchema = {
           <SocialIcons name="LinkedIn" class="w-4 h-4" />
         </a>
         <a
-          href={`mailto:?subject=${encodeURIComponent(article.data.title)}&body=${encodedUrl}`}
+          href={`mailto:?subject=${encodeURIComponent(article.title)}&body=${encodedUrl}`}
           aria-label="Share via Email"
           class="inline-flex items-center justify-center p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-surface-muted transition-colors"
         >
@@ -238,7 +252,7 @@ const articleSchema = {
             <div class="space-y-0.5">
               <span class="block text-xs font-mono text-fg-muted">Previous Article</span>
               <span class="block text-sm font-medium text-accent group-hover:underline decoration-dashed underline-offset-4">
-                {prevArticle.data.title}
+                {prevArticle.title}
               </span>
             </div>
           </a>
@@ -254,7 +268,7 @@ const articleSchema = {
             <div class="space-y-0.5">
               <span class="block text-xs font-mono text-fg-muted">Next Article</span>
               <span class="block text-sm font-medium text-accent group-hover:underline decoration-dashed underline-offset-4">
-                {nextArticle.data.title}
+                {nextArticle.title}
               </span>
             </div>
             <SocialIcons name="ArrowRight" class="w-4 h-4 mt-1 shrink-0 text-fg-muted group-hover:text-accent" />
@@ -264,3 +278,16 @@ const articleSchema = {
     )}
   </article>
 </BaseLayout>
+
+<script>
+  function bindBackToTop() {
+    const btn = document.getElementById('back-to-top-btn');
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = 'true';
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bindBackToTop);
+</script>

@@ -15,11 +15,15 @@ Astro.response.headers.set(
 const localItems = await getSortedCreatorItems();
 const items = await getMergedCreatorDispatches(localItems);
 
+const substackNotesCount = items.filter((i) => i.platform === 'substack').length;
+const xPostsCount = items.filter((i) => i.platform === 'thread').length;
+const playlistsCount = items.filter((i) => i.platform === 'playlist').length;
+
 const platforms = [
   { key: 'all', label: `All (${items.length})` },
-  { key: 'substack', label: 'Substack' },
-  { key: 'thread', label: 'X Posts' },
-  { key: 'playlist', label: 'YT Music' },
+  { key: 'substack', label: `Substack Notes (${substackNotesCount})` },
+  { key: 'thread', label: `X Posts (${xPostsCount})` },
+  { key: 'playlist', label: `YT Music (${playlistsCount})` },
 ];
 ---
 
@@ -28,11 +32,19 @@ const platforms = [
   description={`Substack notes, X posts, and YouTube Music curation by ${SITE.name}`}
 >
   <section class="space-y-6">
-    <div class="space-y-1.5">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">Notes, Posts & Music</h1>
-      <p class="text-sm sm:text-base text-fg-muted">
-        {SITE.contentSubtitle || `Substack commentary, quick takes on X (${SITE.xHandle}), and curated playlists.`}
-      </p>
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <div class="space-y-1.5">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-fg">Notes, Posts & Music</h1>
+        <p class="text-sm sm:text-base text-fg-muted">
+          {SITE.contentSubtitle || `Substack notes, quick takes on X (${SITE.xHandle}), and curated playlists.`}
+        </p>
+      </div>
+      <a
+        href="/articles"
+        class="inline-flex items-center gap-1 py-1 text-xs font-mono text-accent link-dashed shrink-0"
+      >
+        <span>Long-form Substack essays in Articles →</span>
+      </a>
     </div>
 
     <div class="segmented-track" role="group" aria-label="Filter content by platform">

@@ -18,6 +18,14 @@
     "substackFeedUrl": "https://lisprashant.substack.com/feed",
     "xHandle": "Embargoliving"
   },
+  "curation": {
+    "featuredArticleSlugs": [
+      "the-48-hour-rule-what-the-supreme",
+      "the-ultimate-referee-how-indias-article",
+      "article-21-and-timely-justice"
+    ],
+    "substackDefaultCategory": "law"
+  },
   "roles": [
     {
       "key": "law",
