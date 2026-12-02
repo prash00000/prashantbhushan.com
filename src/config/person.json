@@ -73,9 +73,11 @@
       "title": "International Songs Only",
       "curator": "IndieArt",
       "platform": "YouTube Music",
+      "mood": "Clean A-Z · Global Pop & Indie",
       "trackCount": 320,
       "description": "Clean A-Z English rotation (YouTube Music & Spotify).",
       "url": "https://music.youtube.com/playlist?list=PLWxPb8fPIedU",
+      "spotifyUrl": "",
       "sampleTracks": [
         "2035 - 14's Vibe, DAN14, KAFE14 & AKA Beats",
         "7 Years - Lukas Graham",
@@ -91,9 +93,11 @@
       "title": "Indian: Chill & Late-Night",
       "curator": "IndieArt",
       "platform": "YouTube Music",
+      "mood": "Clean A-Z · Acoustic & Late-Night",
       "trackCount": 154,
       "description": "Clean A-Z Indian chill, indie & late-night tracks.",
       "url": "https://music.youtube.com/playlist?list=PLC6YtkuAEOHM",
+      "spotifyUrl": "",
       "sampleTracks": [
         "2AM (Extended) - Zeeshan Ali",
         "Aaftaab - The Local Train",

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NewsletterBox from '../components/NewsletterBox.astro';
+import OnRotationSection from '../components/OnRotationSection.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 import { SITE } from '../config/site';
 
@@ -61,11 +62,11 @@ const personSchema = {
           <div class="pt-2">
             <a
               href={`tel:${SITE.phone}`}
-              aria-label={`Call ${SITE.name} at ${SITE.phone}`}
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-mono font-semibold border border-red-600 hover:border-red-700 transition-colors"
+              aria-label={`Call ${SITE.name}`}
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border border-red-600 hover:border-red-700 transition-colors"
             >
               <SocialIcons name="Phone" class="w-4 h-4" />
-              <span>Call {SITE.phone}</span>
+              <span>Call</span>
             </a>
           </div>
         )}
@@ -124,47 +125,7 @@ const personSchema = {
       </ul>
     </section>
 
-    <section aria-labelledby="music-heading" class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <SocialIcons name="YouTubeMusic" class="w-5 h-5 text-accent" />
-          <h2 id="music-heading" class="text-xl font-semibold tracking-tight text-fg">
-            On Rotation · YouTube Music
-          </h2>
-        </div>
-        <span class="text-xs text-fg-muted">Curated under IndieArt</span>
-      </div>
-
-      <div class="grid grid-cols-1 gap-3">
-        {SITE.playlists.map((playlist) => (
-          <div class="playlist-strip rounded-xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="space-y-0.5">
-                <h3 class="text-base font-semibold text-fg">{playlist.title}</h3>
-                <p class="text-xs text-fg-muted">{playlist.description}</p>
-              </div>
-              <div class="flex items-center gap-3 text-xs tabular-nums text-fg-muted">
-                <span>{playlist.trackCount} tracks</span>
-                <a
-                  href={playlist.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 py-1 font-medium text-accent link-dashed"
-                >
-                  <span>Listen on YT Music</span>
-                  <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 pt-2 border-t border-border text-xs text-fg-muted">
-              {playlist.sampleTracks.slice(0, 6).map((track) => (
-                <li class="truncate">{track}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
+    <OnRotationSection playlists={SITE.playlists} variant="about" />
 
     <section class="surface-card rounded-xl p-5 space-y-1.5">
       <h2 class="text-base font-semibold tracking-tight text-fg">

@@ -121,9 +121,13 @@ function splitNoteHeadline(text: string): { title: string; description: string }
 function normalizeUrlKey(rawUrl: string): string {
   try {
     const u = new URL(rawUrl);
-    u.search = '';
-    u.hash = '';
-    return `${u.origin}${u.pathname.replace(/\/+$/, '')}`.toLowerCase();
+    const listId = u.searchParams.get('list');
+    const videoId = u.searchParams.get('v');
+    const preserved = new URLSearchParams();
+    if (listId) preserved.set('list', listId);
+    if (videoId) preserved.set('v', videoId);
+    const query = preserved.toString();
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}${query ? `?${query}` : ''}`.toLowerCase();
   } catch {
     return rawUrl.replace(/\/+$/, '').toLowerCase();
   }

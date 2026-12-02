@@ -30,9 +30,11 @@ export interface PlaylistItem {
   title: string;
   curator: string;
   platform: 'YouTube Music' | 'Spotify';
+  mood?: string;
   trackCount: number;
   description: string;
   url: string;
+  spotifyUrl?: string;
   sampleTracks: string[];
 }
 
