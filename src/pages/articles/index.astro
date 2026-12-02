@@ -6,11 +6,9 @@ import ArticleRow from '../../components/ArticleRow.astro';
 import SocialIcons from '../../components/SocialIcons.astro';
 import { CATEGORIES, SITE } from '../../config/site';
 import {
-  getCuratedFeaturedArticles,
   getMergedArticles,
   groupUnifiedArticlesByYearMonth,
 } from '../../utils/articles';
-import { formatDate } from '../../utils/content';
 
 Astro.response.headers.set(
   'Cache-Control',
@@ -18,7 +16,6 @@ Astro.response.headers.set(
 );
 
 const articles = await getMergedArticles();
-const curatedArticles = getCuratedFeaturedArticles(articles, 3);
 const yearGroups = groupUnifiedArticlesByYearMonth(articles);
 
 const topicCategories = (['law', 'vibecoding', 'essay'] as const).map((key) => ({
@@ -33,27 +30,18 @@ const filterButtons = [
     .filter((c) => c.count > 0)
     .map((c) => ({ key: c.key, label: `${c.label} (${c.count})` })),
 ];
-
-const substackCount = articles.filter((a) => a.source === 'substack').length;
-const localCount = articles.filter((a) => a.source === 'local').length;
-
-const sourceButtons = [
-  { key: 'all', label: `All Sources (${articles.length})` },
-  ...(substackCount > 0 ? [{ key: 'substack', label: `Substack (${substackCount})` }] : []),
-  ...(localCount > 0 ? [{ key: 'local', label: `Site Originals (${localCount})` }] : []),
-];
 ---
 
 <BaseLayout
   title={`Articles | ${SITE.name}`}
   description={`Curated essays, Substack dispatches from lisprashant.substack.com, and technical breakdowns by ${SITE.name}`}
 >
-  <section class="space-y-7">
+  <section class="space-y-6">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <div class="space-y-1.5">
         <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Articles</h1>
         <p class="text-sm sm:text-base text-fg-muted">
-          Curated essays from{' '}
+          Essays from{' '}
           <a
             href={SITE.newsletter.substackUrl}
             target="_blank"
@@ -62,7 +50,7 @@ const sourceButtons = [
           >
             Substack
           </a>{' '}
-          and original site writing, organized by topic, source, and year.
+          and original site writing, organized by topic and year.
         </p>
       </div>
       <div class="flex items-center gap-4">
@@ -88,81 +76,17 @@ const sourceButtons = [
       </div>
     </div>
 
-    {curatedArticles.length > 0 && (
-      <section aria-labelledby="curated-heading" class="space-y-3 pt-1">
-        <div class="flex items-baseline justify-between gap-2">
-          <h2 id="curated-heading" class="font-serif text-base font-semibold text-fg">
-            Curated Highlights
-          </h2>
-          <span class="text-xs text-fg-muted">Featured essays</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {curatedArticles.map((article) => (
-            <a
-              href={`/articles/${article.id}`}
-              class="group surface-card flex flex-col justify-between gap-3 rounded-xl p-4"
-            >
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2 text-xs text-fg-muted">
-                  <span class="text-accent font-medium">{CATEGORIES[article.category].short}</span>
-                  {article.source === 'substack' ? (
-                    <span class="inline-flex items-center gap-1 font-mono text-[11px]">
-                      <SocialIcons name="Substack" class="w-3.5 h-3.5 text-accent" />
-                      <span>Substack</span>
-                    </span>
-                  ) : (
-                    <span>Original</span>
-                  )}
-                </div>
-
-                <h3 class="font-serif text-base font-semibold leading-snug text-fg group-hover:text-accent transition-colors">
-                  {article.title}
-                </h3>
-
-                <p class="text-xs text-fg-muted leading-relaxed line-clamp-3">
-                  {article.description}
-                </p>
-              </div>
-
-              <div class="flex items-center justify-between gap-2 text-xs font-mono text-fg-muted pt-2 border-t border-border">
-                <time datetime={article.pubDate.toISOString()}>{formatDate(article.pubDate)}</time>
-                <span class="tabular-nums">{article.readingTime}</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-      <div class="segmented-track" role="group" aria-label="Filter articles by topic">
-        {filterButtons.map((btn, idx) => (
-          <button
-            type="button"
-            data-article-filter={btn.key}
-            aria-pressed={idx === 0 ? 'true' : 'false'}
-            class="segmented-item tabular-nums"
-          >
-            {btn.label}
-          </button>
-        ))}
-      </div>
-
-      {sourceButtons.length > 1 && (
-        <div class="segmented-track" role="group" aria-label="Filter articles by source">
-          {sourceButtons.map((btn, idx) => (
-            <button
-              type="button"
-              data-source-filter={btn.key}
-              aria-pressed={idx === 0 ? 'true' : 'false'}
-              class="segmented-item tabular-nums"
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
-      )}
+    <div class="segmented-track" role="group" aria-label="Filter articles by topic">
+      {filterButtons.map((btn, idx) => (
+        <button
+          type="button"
+          data-article-filter={btn.key}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+          class="segmented-item tabular-nums"
+        >
+          {btn.label}
+        </button>
+      ))}
     </div>
 
     <div id="articles-archive" class="space-y-8 pt-2">
@@ -192,7 +116,7 @@ const sourceButtons = [
     </div>
 
     <p id="articles-empty" class="hidden text-sm font-mono text-fg-muted py-6">
-      No published articles match these filters yet.
+      No published articles match this topic yet.
     </p>
   </section>
 </BaseLayout>
@@ -200,62 +124,44 @@ const sourceButtons = [
 <script>
   function initArticleFilters() {
     const topicButtons = document.querySelectorAll<HTMLButtonElement>('[data-article-filter]');
-    const sourceButtons = document.querySelectorAll<HTMLButtonElement>('[data-source-filter]');
     const yearGroups = document.querySelectorAll<HTMLElement>('[data-year-group]');
     const emptyState = document.getElementById('articles-empty');
-    if (!topicButtons.length && !sourceButtons.length) return;
-
-    let activeTopic = 'all';
-    let activeSource = 'all';
-
-    function applyFilters() {
-      let totalVisible = 0;
-
-      yearGroups.forEach((yearEl) => {
-        let yearVisible = 0;
-        const monthEls = yearEl.querySelectorAll<HTMLElement>('[data-month-group]');
-
-        monthEls.forEach((monthEl) => {
-          let monthVisible = 0;
-          monthEl.querySelectorAll<HTMLElement>('[data-article-item]').forEach((item) => {
-            const topicMatch = activeTopic === 'all' || item.dataset.category === activeTopic;
-            const sourceMatch = activeSource === 'all' || item.dataset.source === activeSource;
-            const match = topicMatch && sourceMatch;
-            item.classList.toggle('hidden', !match);
-            if (match) monthVisible += 1;
-          });
-          monthEl.classList.toggle('hidden', monthVisible === 0);
-          const monthCount = monthEl.querySelector<HTMLElement>('[data-month-count]');
-          if (monthCount) monthCount.textContent = String(monthVisible);
-          yearVisible += monthVisible;
-        });
-
-        yearEl.classList.toggle('hidden', yearVisible === 0);
-        const yearCount = yearEl.querySelector<HTMLElement>('[data-year-count]');
-        if (yearCount) yearCount.textContent = String(yearVisible);
-        totalVisible += yearVisible;
-      });
-
-      emptyState?.classList.toggle('hidden', totalVisible > 0);
-    }
+    if (!topicButtons.length) return;
 
     topicButtons.forEach((btn) => {
       if (btn.dataset.bound) return;
       btn.dataset.bound = 'true';
-      btn.addEventListener('click', () => {
-        activeTopic = btn.dataset.articleFilter || 'all';
-        topicButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        applyFilters();
-      });
-    });
 
-    sourceButtons.forEach((btn) => {
-      if (btn.dataset.bound) return;
-      btn.dataset.bound = 'true';
       btn.addEventListener('click', () => {
-        activeSource = btn.dataset.sourceFilter || 'all';
-        sourceButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        applyFilters();
+        const selectedTopic = btn.dataset.articleFilter || 'all';
+        topicButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+
+        let totalVisible = 0;
+
+        yearGroups.forEach((yearEl) => {
+          let yearVisible = 0;
+          const monthEls = yearEl.querySelectorAll<HTMLElement>('[data-month-group]');
+
+          monthEls.forEach((monthEl) => {
+            let monthVisible = 0;
+            monthEl.querySelectorAll<HTMLElement>('[data-article-item]').forEach((item) => {
+              const match = selectedTopic === 'all' || item.dataset.category === selectedTopic;
+              item.classList.toggle('hidden', !match);
+              if (match) monthVisible += 1;
+            });
+            monthEl.classList.toggle('hidden', monthVisible === 0);
+            const monthCount = monthEl.querySelector<HTMLElement>('[data-month-count]');
+            if (monthCount) monthCount.textContent = String(monthVisible);
+            yearVisible += monthVisible;
+          });
+
+          yearEl.classList.toggle('hidden', yearVisible === 0);
+          const yearCount = yearEl.querySelector<HTMLElement>('[data-year-count]');
+          if (yearCount) yearCount.textContent = String(yearVisible);
+          totalVisible += yearVisible;
+        });
+
+        emptyState?.classList.toggle('hidden', totalVisible > 0);
       });
     });
   }

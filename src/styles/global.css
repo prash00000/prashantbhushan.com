@@ -204,11 +204,20 @@ html[data-theme="dark"] {
 .segmented-track {
   display: inline-flex;
   flex-wrap: wrap;
+  flex-wrap: balance;
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 0.625rem;
   background-color: var(--surface-muted);
   border: 1px solid var(--border);
+}
+
+.line-clamp-editorial {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-clamp: 2;
+  overflow: clip;
 }
 
 .segmented-item {
