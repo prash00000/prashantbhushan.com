@@ -4,7 +4,6 @@ export const prerender = false;
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NewsletterBox from '../../components/NewsletterBox.astro';
-import ReadingProgress from '../../components/ReadingProgress.astro';
 import SocialIcons from '../../components/SocialIcons.astro';
 import { CATEGORIES, SITE } from '../../config/site';
 import { findArticleBySlug } from '../../utils/articles';
@@ -64,8 +63,6 @@ const articleSchema = {
   canonicalUrl={article.externalUrl}
   structuredData={articleSchema}
 >
-  <ReadingProgress />
-
   <article class="space-y-6">
     <div>
       <a

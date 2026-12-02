@@ -54,18 +54,13 @@ const filterButtons = [
         </p>
       </div>
       <div class="flex items-center gap-4">
-        {SITE.newsletter.substackUrl && (
-          <a
-            href={SITE.newsletter.substackUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
-          >
-            <SocialIcons name="Substack" class="w-4 h-4 text-accent" />
-            <span>Substack</span>
-            <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
-          </a>
-        )}
+        <a
+          href="/tags"
+          class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
+        >
+          <SocialIcons name="Tag" class="w-4 h-4 text-accent" />
+          <span>Topics</span>
+        </a>
         <a
           href="/rss.xml"
           class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"

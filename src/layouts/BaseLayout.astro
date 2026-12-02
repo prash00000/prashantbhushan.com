@@ -2,6 +2,7 @@
 import MainHead from '../components/MainHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import ReadingProgress from '../components/ReadingProgress.astro';
 
 interface Props {
   title?: string;
@@ -30,6 +31,7 @@ const { title, description, ogType, pubDate, updatedDate, canonicalUrl, structur
     />
   </head>
   <body class="bg-bg text-fg font-sans antialiased">
+    <ReadingProgress />
     <Header />
     <main id="main-content" transition:animate="fade" class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-8">
       <slot />

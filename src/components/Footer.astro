@@ -11,15 +11,18 @@ const year = new Date().getFullYear();
     <span class="tabular-nums">&copy; {year} {SITE.name} · {SITE.location}</span>
 
     <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      {SITE.nav.map((item, idx) => (
+        <>
+          {idx > 0 && <span aria-hidden="true">·</span>}
+          <a href={item.href} class="px-1.5 py-1 link-dashed">{item.label}</a>
+        </>
+      ))}
+      <span aria-hidden="true">·</span>
+      <a href="/tags" class="px-1.5 py-1 link-dashed">Topics</a>
+      <span aria-hidden="true">·</span>
       <a href="/search" class="px-1.5 py-1 link-dashed">Search</a>
       <span aria-hidden="true">·</span>
-      <a href="/tags" class="px-1.5 py-1 link-dashed">Tags</a>
-      <span aria-hidden="true">·</span>
       <a href="/rss.xml" class="px-1.5 py-1 link-dashed">RSS</a>
-      <span aria-hidden="true">·</span>
-      <a href="/llms.txt" class="px-1.5 py-1 link-dashed">llms.txt</a>
-      <span aria-hidden="true">·</span>
-      <a href="/about.md" class="px-1.5 py-1 link-dashed">about.md</a>
     </nav>
   </div>
 </footer>
