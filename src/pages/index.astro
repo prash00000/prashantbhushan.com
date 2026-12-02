@@ -118,6 +118,17 @@ const personSchema = {
           >
             <SocialIcons name="RSS" class="w-[18px] h-[18px]" />
           </a>
+          {SITE.phone && (
+            <a
+              href={`tel:${SITE.phone}`}
+              aria-label={`Call ${SITE.name}`}
+              title={`Call ${SITE.name}`}
+              class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border border-red-600 hover:border-red-700 transition-colors"
+            >
+              <SocialIcons name="Phone" class="w-4 h-4" />
+              <span>Call</span>
+            </a>
+          )}
         </nav>
       </div>
     </div>

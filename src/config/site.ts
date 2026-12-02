@@ -58,6 +58,7 @@ export type ArticleCategory = keyof typeof CATEGORIES;
  */
 export const SITE = {
   ...person,
+  phone: (person as { phone?: string }).phone || '',
   avatarSrc: (person.avatarSrc || null) as string | null,
   feeds: person.feeds as FeedConfig,
   roles: person.roles as RolePillar[],
