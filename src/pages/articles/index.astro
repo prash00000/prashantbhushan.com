@@ -141,22 +141,22 @@ const filterButtons = [
             let monthVisible = 0;
             monthEl.querySelectorAll<HTMLElement>('[data-article-item]').forEach((item) => {
               const match = selectedTopic === 'all' || item.dataset.category === selectedTopic;
-              item.classList.toggle('hidden', !match);
+              item.hidden = !match;
               if (match) monthVisible += 1;
             });
-            monthEl.classList.toggle('hidden', monthVisible === 0);
+            monthEl.hidden = monthVisible === 0;
             const monthCount = monthEl.querySelector<HTMLElement>('[data-month-count]');
             if (monthCount) monthCount.textContent = String(monthVisible);
             yearVisible += monthVisible;
           });
 
-          yearEl.classList.toggle('hidden', yearVisible === 0);
+          yearEl.hidden = yearVisible === 0;
           const yearCount = yearEl.querySelector<HTMLElement>('[data-year-count]');
           if (yearCount) yearCount.textContent = String(yearVisible);
           totalVisible += yearVisible;
         });
 
-        emptyState?.classList.toggle('hidden', totalVisible > 0);
+        if (emptyState) emptyState.hidden = totalVisible > 0;
       });
     });
   }

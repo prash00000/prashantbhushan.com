@@ -14,6 +14,11 @@ tags:
   - open-source
 liveUrl: "https://prashantbhushancom.vercel.app"
 repoUrl: "https://github.com/prash00000/prashantbhushan.com"
+scope: "Open Source"
+highlights:
+  - "Selective Vercel SSR + 15m caching"
+  - "Auto-synced Substack & X feeds"
+  - "Markdown (.md) & llms.txt mirrors"
 featured: false
 order: 3
 ---

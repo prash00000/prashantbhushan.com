@@ -17,6 +17,11 @@ tags:
   - electron
 liveUrl: "https://github.com/prash00000/RetailFlow/releases/tag/v1.4.0"
 repoUrl: "https://github.com/prash00000/RetailFlow"
+scope: "Desktop v1.4.0"
+highlights:
+  - "Offline-first IndexedDB & .bak sync"
+  - "GSTR-2B reconciliation & Sec 194Q"
+  - "POS billing + WhatsApp dispatch"
 featured: true
 order: 2
 ---

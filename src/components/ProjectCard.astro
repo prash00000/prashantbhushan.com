@@ -5,9 +5,10 @@ import SocialIcons from './SocialIcons.astro';
 interface Props {
   project: ProjectEntry;
   headingLevel?: 'h2' | 'h3';
+  variant?: 'spec' | 'ledger';
 }
 
-const { project, headingLevel = 'h3' } = Astro.props;
+const { project, headingLevel = 'h3', variant = 'spec' } = Astro.props;
 const HeadingTag = headingLevel;
 
 const domainMeta: Record<ProjectEntry['data']['domain'], string> = {
@@ -18,68 +19,162 @@ const domainMeta: Record<ProjectEntry['data']['domain'], string> = {
   cli: 'CLI',
 };
 
+const statusConfig: Record<
+  ProjectEntry['data']['status'],
+  { label: string; dotClass: string }
+> = {
+  live: { label: 'Live', dotClass: 'bg-emerald-500' },
+  'open-source': { label: 'Open Source', dotClass: 'bg-accent' },
+  building: { label: 'In Progress', dotClass: 'bg-amber-500' },
+  archived: { label: 'Archived', dotClass: 'bg-fg-muted' },
+};
+
 const domainLabel = domainMeta[project.data.domain];
+const statusInfo = statusConfig[project.data.status];
+const scopeLabel = project.data.scope || statusInfo.label;
+const highlights = project.data.highlights || [];
 ---
 
-<article
-  class="group ruled-item flex flex-col justify-between"
-  data-project-card
-  data-domain={project.data.domain}
->
-  <div>
-    <div class="flex items-center justify-between gap-2 mb-1.5">
-      <span class="text-xs font-medium text-accent">
-        {domainLabel}
-      </span>
-
-      {(project.data.repoUrl || project.data.liveUrl) && (
-        <div class="flex items-center gap-1 shrink-0 -mr-1.5">
-          {project.data.repoUrl && (
-            <a
-              href={project.data.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.data.title} source repository`}
-              title="Source on GitHub"
-              class="inline-flex items-center justify-center p-1.5 rounded-md text-fg-muted hover:text-fg hover:bg-surface-muted transition-colors"
-            >
-              <SocialIcons name="GitHub" class="w-4 h-4" />
-            </a>
-          )}
-          {project.data.liveUrl && (
-            <a
-              href={project.data.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${project.data.title}`}
-              title="Visit live"
-              class="inline-flex items-center justify-center p-1.5 rounded-md text-fg-muted hover:text-accent hover:bg-surface-muted transition-colors"
-            >
-              <SocialIcons name="ArrowUpRight" class="w-4 h-4" />
-            </a>
-          )}
+{variant === 'spec' ? (
+  <article
+    class="group surface-card rounded-xl p-5 flex flex-col justify-between gap-4 min-w-0"
+    data-project-card
+    data-domain={project.data.domain}
+  >
+    <div class="space-y-3 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs min-w-0">
+          <span class="inline-flex items-center gap-1.5 font-mono text-fg">
+            <span class:list={['w-2 h-2 rounded-full shrink-0', statusInfo.dotClass]} aria-hidden="true"></span>
+            <span>{scopeLabel}</span>
+          </span>
+          <span class="text-border-strong" aria-hidden="true">·</span>
+          <span class="font-medium text-accent truncate">{domainLabel}</span>
         </div>
+
+        {(project.data.repoUrl || project.data.liveUrl) && (
+          <div class="flex items-center gap-1 shrink-0 -mr-1.5">
+            {project.data.repoUrl && (
+              <a
+                href={project.data.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.data.title} source repository`}
+                title="Source on GitHub"
+                class="inline-flex items-center justify-center p-1.5 rounded-md text-fg-muted hover:text-fg hover:bg-surface-muted transition-colors"
+              >
+                <SocialIcons name="GitHub" class="w-4 h-4" />
+              </a>
+            )}
+            {project.data.liveUrl && (
+              <a
+                href={project.data.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${project.data.title}`}
+                title="Visit live"
+                class="inline-flex items-center justify-center p-1.5 rounded-md text-fg-muted hover:text-accent hover:bg-surface-muted transition-colors"
+              >
+                <SocialIcons name="ArrowUpRight" class="w-4 h-4" />
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div class="space-y-1.5">
+        <HeadingTag class="font-serif text-lg font-semibold tracking-tight text-fg group-hover:text-accent transition-colors leading-snug">
+          <a href={`/projects/${project.id}`} class="hover:underline decoration-dashed underline-offset-4">
+            {project.data.title}
+          </a>
+        </HeadingTag>
+
+        <p class="text-sm text-fg-muted leading-relaxed line-clamp-editorial">
+          {project.data.description}
+        </p>
+      </div>
+
+      {highlights.length > 0 && (
+        <ul class="space-y-1 text-xs text-fg-muted pt-0.5">
+          {highlights.slice(0, 3).map((point) => (
+            <li class="flex items-start gap-2 min-w-0">
+              <span class="text-accent shrink-0" aria-hidden="true">→</span>
+              <span class="truncate">{point}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
 
-    <HeadingTag class="font-serif text-base sm:text-lg font-semibold tracking-tight text-fg group-hover:text-accent transition-colors leading-snug">
-      <a href={`/projects/${project.id}`} class="hover:underline decoration-dashed underline-offset-4">
-        {project.data.title}
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+        {project.data.stack.slice(0, 3).map((tech) => (
+          <span class="px-2 py-0.5 rounded bg-surface-muted border border-border text-[11px] font-mono text-fg-muted">
+            {tech}
+          </span>
+        ))}
+      </div>
+
+      <a
+        href={`/projects/${project.id}`}
+        class="inline-flex items-center gap-1 text-xs font-medium text-accent link-dashed shrink-0"
+      >
+        <span>Architecture</span>
+        <SocialIcons name="ArrowRight" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </a>
-    </HeadingTag>
+    </div>
+  </article>
+) : (
+  <article
+    class="group py-4 sm:grid sm:grid-cols-[136px_1fr_auto] sm:items-baseline gap-2 sm:gap-5 min-w-0"
+    data-project-card
+    data-domain={project.data.domain}
+  >
+    <div class="flex items-center gap-2 text-xs font-mono text-fg-muted shrink-0">
+      <span class:list={['w-2 h-2 rounded-full shrink-0', statusInfo.dotClass]} aria-hidden="true"></span>
+      <span>{scopeLabel}</span>
+    </div>
 
-    <p class="mt-1.5 text-sm text-fg-muted leading-relaxed">
-      {project.data.description}
-    </p>
-  </div>
+    <div class="space-y-1 min-w-0">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <HeadingTag class="font-serif text-base font-semibold tracking-tight text-fg group-hover:text-accent transition-colors">
+          <a href={`/projects/${project.id}`} class="hover:underline decoration-dashed underline-offset-4">
+            {project.data.title}
+          </a>
+        </HeadingTag>
+        <span class="text-xs font-medium text-accent">{domainLabel}</span>
+      </div>
 
-  <div class="mt-3 flex items-center text-xs font-medium text-fg-muted">
-    <a
-      href={`/projects/${project.id}`}
-      class="inline-flex items-center gap-1 py-0.5 text-fg-muted group-hover:text-accent transition-colors"
-    >
-      <span>Project overview</span>
-      <SocialIcons name="ArrowRight" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-    </a>
-  </div>
-</article>
+      <p class="text-sm text-fg-muted leading-relaxed">
+        {project.data.description}
+      </p>
+
+      {project.data.stack.length > 0 && (
+        <p class="text-xs font-mono text-fg-muted pt-0.5">
+          {project.data.stack.join(' · ')}
+        </p>
+      )}
+    </div>
+
+    <div class="flex items-center gap-3 pt-1 sm:pt-0 shrink-0 text-xs">
+      {project.data.repoUrl && (
+        <a
+          href={project.data.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 text-fg-muted hover:text-accent link-dashed"
+        >
+          <span>GitHub</span>
+          <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
+        </a>
+      )}
+      <a
+        href={`/projects/${project.id}`}
+        class="inline-flex items-center gap-1 font-medium text-accent link-dashed"
+      >
+        <span>Details</span>
+        <SocialIcons name="ArrowRight" class="w-3.5 h-3.5" />
+      </a>
+    </div>
+  </article>
+)}

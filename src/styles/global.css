@@ -131,6 +131,10 @@ html[data-theme="dark"] {
   font-variant-numeric: tabular-nums;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .active-nav {
   text-decoration: underline solid 2px var(--accent);
   text-underline-offset: 8px;

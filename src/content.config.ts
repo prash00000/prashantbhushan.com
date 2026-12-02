@@ -33,6 +33,8 @@ export const collections = {
       tags: z.array(z.string()).default([]),
       liveUrl: z.url().optional(),
       repoUrl: z.url().optional(),
+      scope: z.string().optional(),
+      highlights: z.array(z.string()).default([]),
       featured: z.boolean().default(false),
       order: z.number().default(99),
     }),

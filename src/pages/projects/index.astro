@@ -6,6 +6,9 @@ import { SITE } from '../../config/site';
 import { getSortedProjects } from '../../utils/content';
 
 const projects = await getSortedProjects();
+const flagshipProjects = projects.filter((p) => p.data.featured);
+const otherProjects = projects.filter((p) => !p.data.featured);
+const githubProfile = SITE.socials.find((s) => s.name === 'GitHub')?.href || 'https://github.com/prash00000';
 
 const domains = [
   { key: 'all', label: `All (${projects.length})` },
@@ -19,21 +22,33 @@ const domains = [
   title={`Projects | ${SITE.name}`}
   description={`Civic legal-tech tools, offline-first ERPs, and web applications by ${SITE.name}`}
 >
-  <section class="space-y-6">
+  <section class="space-y-8">
     <div class="flex flex-wrap items-baseline justify-between gap-3">
       <div class="space-y-1.5">
         <h1 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-fg">Projects</h1>
         <p class="text-sm sm:text-base text-fg-muted">
-          Civic legal-tech platforms, offline-first desktop ERPs, and open-source web tools.
+          Shipped legal-tech platforms, offline-first desktop ERPs, and open-source tools.
         </p>
       </div>
-      <a
-        href="/projects.md"
-        class="inline-flex items-center gap-1.5 py-1 text-xs font-mono text-fg-muted hover:text-accent link-dashed"
-      >
-        <SocialIcons name="FileText" class="w-3.5 h-3.5" />
-        <span>projects.md</span>
-      </a>
+      <div class="flex items-center gap-4">
+        <a
+          href={githubProfile}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-fg-muted hover:text-accent link-dashed"
+        >
+          <SocialIcons name="GitHub" class="w-4 h-4" />
+          <span>GitHub</span>
+          <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
+        </a>
+        <a
+          href="/projects.md"
+          class="inline-flex items-center gap-1.5 py-1 text-xs font-mono text-fg-muted hover:text-accent link-dashed"
+        >
+          <SocialIcons name="FileText" class="w-4 h-4" />
+          <span>projects.md</span>
+        </a>
+      </div>
     </div>
 
     <div class="segmented-track" role="group" aria-label="Filter projects by domain">
@@ -49,11 +64,39 @@ const domains = [
       ))}
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 pt-2">
-      {projects.map((project) => (
-        <ProjectCard project={project} headingLevel="h2" />
-      ))}
-    </div>
+    {flagshipProjects.length > 0 && (
+      <section data-project-group aria-labelledby="flagship-heading" class="space-y-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 id="flagship-heading" class="font-serif text-xl font-semibold tracking-tight text-fg">
+            Flagship Systems
+          </h2>
+          <span class="text-xs font-mono text-fg-muted">Shipped production &amp; desktop</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {flagshipProjects.map((project) => (
+            <ProjectCard project={project} headingLevel="h3" variant="spec" />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {otherProjects.length > 0 && (
+      <section data-project-group aria-labelledby="more-projects-heading" class="space-y-3">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 id="more-projects-heading" class="font-serif text-xl font-semibold tracking-tight text-fg">
+            More Builds &amp; Experiments
+          </h2>
+          <span class="text-xs font-mono text-fg-muted">Open source &amp; WIP</span>
+        </div>
+
+        <div class="divide-y divide-border border-y border-border">
+          {otherProjects.map((project) => (
+            <ProjectCard project={project} headingLevel="h3" variant="ledger" />
+          ))}
+        </div>
+      </section>
+    )}
 
     <p id="projects-empty" class="hidden text-sm font-mono text-fg-muted py-6">
       No projects match this filter yet.
@@ -64,7 +107,7 @@ const domains = [
 <script>
   function initProjectFilters() {
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-domain-filter]');
-    const cards = document.querySelectorAll<HTMLElement>('[data-project-card]');
+    const groups = document.querySelectorAll<HTMLElement>('[data-project-group]');
     const emptyState = document.getElementById('projects-empty');
     if (!buttons.length) return;
 
@@ -78,14 +121,19 @@ const domains = [
           b.setAttribute('aria-pressed', String(b === btn));
         });
 
-        let visible = 0;
-        cards.forEach((card) => {
-          const match = selected === 'all' || card.dataset.domain === selected;
-          card.classList.toggle('hidden', !match);
-          if (match) visible += 1;
+        let totalVisible = 0;
+        groups.forEach((group) => {
+          let groupVisible = 0;
+          group.querySelectorAll<HTMLElement>('[data-project-card]').forEach((card) => {
+            const match = selected === 'all' || card.dataset.domain === selected;
+            card.hidden = !match;
+            if (match) groupVisible += 1;
+          });
+          group.hidden = groupVisible === 0;
+          totalVisible += groupVisible;
         });
 
-        emptyState?.classList.toggle('hidden', visible > 0);
+        if (emptyState) emptyState.hidden = totalVisible > 0;
       });
     });
   }

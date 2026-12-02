@@ -10,6 +10,10 @@ tags:
   - erp
   - operations
 repoUrl: "https://github.com/prash00000/GYM-ERP"
+scope: "In Progress"
+highlights:
+  - "Typed TypeScript domain workspace"
+  - "Membership & club ops workflows"
 featured: false
 order: 4
 ---

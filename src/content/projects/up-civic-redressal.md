@@ -17,6 +17,11 @@ tags:
   - uttar-pradesh
 liveUrl: "https://up-civic-redressal.vercel.app"
 repoUrl: "https://github.com/prash00000/UP-CIVIC-REDRESSAL"
+scope: "Live Web App"
+highlights:
+  - "Full English & Hindi parity"
+  - "Zero-storage RTI Form-A generator"
+  - "BDO → SDM → DM escalation ladder"
 featured: true
 order: 1
 ---

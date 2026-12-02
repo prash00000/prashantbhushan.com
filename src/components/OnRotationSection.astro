@@ -7,76 +7,170 @@ interface Props {
   variant?: 'home' | 'about';
 }
 
-const { playlists, variant = 'home' } = Astro.props;
+const { playlists } = Astro.props;
+const sides = playlists.map((p, idx) => {
+  const sideLabel = String.fromCharCode(65 + idx);
+  const shortTitle = p.title.split(':')[0].replace(/\s+Songs\s+Only/i, '').trim();
+  const credits = p.sampleTracks
+    .slice(0, 3)
+    .map((t) => t.split(' - ')[0].trim())
+    .join(' · ');
+
+  return {
+    index: idx,
+    sideLabel,
+    shortTitle,
+    title: p.title,
+    mood: p.mood || p.platform,
+    trackCount: p.trackCount,
+    url: p.url,
+    spotifyUrl: p.spotifyUrl || '',
+    credits,
+  };
+});
+
+const initial = sides[0];
 ---
 
-<section aria-labelledby="music-heading" class={variant === 'home' ? 'py-8 border-t border-border' : 'space-y-4'}>
-  <div class="flex items-baseline justify-between gap-4 mb-4">
-    <h2
-      id="music-heading"
-      class="font-serif text-xl font-semibold tracking-tight text-fg"
+{initial && (
+  <section aria-labelledby="music-heading" class="py-6 border-t border-border">
+    <div
+      data-rotation-deck
+      class="group surface-card rounded-xl px-4 py-3 space-y-2"
     >
-      On Rotation
-    </h2>
-    <span class="text-xs font-mono text-fg-muted">
-      {variant === 'about' ? 'IndieArt' : 'YouTube Music'}
-    </span>
-  </div>
-
-  <ul class="divide-y divide-border border-y border-border">
-    {playlists.map((playlist) => {
-      const iconName = playlist.platform === 'Spotify' ? 'Spotify' : 'YouTubeMusic';
-      const artistsHint = playlist.sampleTracks
-        .slice(0, 3)
-        .map((t) => t.split(' - ')[0].trim())
-        .join(' · ');
-
-      return (
-        <li class="py-3">
-          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-            <div class="min-w-0 space-y-0.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <SocialIcons name={iconName} class="w-4 h-4 text-accent shrink-0" />
-                <a
-                  href={playlist.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-sm font-medium text-fg hover:text-accent hover:underline decoration-dashed underline-offset-4 truncate transition-colors"
-                >
-                  {playlist.title}
-                </a>
-              </div>
-              <p class="text-xs text-fg-muted pl-6 truncate">
-                {playlist.mood || artistsHint}
-              </p>
-            </div>
-
-            <div class="flex items-center gap-4 pl-6 sm:pl-0 shrink-0 text-xs tabular-nums text-fg-muted">
-              <span>{playlist.trackCount} tracks</span>
-              <a
-                href={playlist.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 font-medium text-accent link-dashed"
-              >
-                <span>Listen</span>
-                <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
-              </a>
-              {playlist.spotifyUrl && (
-                <a
-                  href={playlist.spotifyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 font-medium text-fg-muted hover:text-accent link-dashed"
-                >
-                  <span>Spotify</span>
-                  <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
+      <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 min-w-0">
+          <div class="flex items-center gap-2 shrink-0">
+            <svg
+              class="w-5 h-5 text-accent vinyl-disc transition-transform duration-700 ease-out group-hover:rotate-180"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9.5" />
+              <circle cx="12" cy="12" r="6" class="opacity-45" />
+              <circle cx="12" cy="12" r="2.25" fill="currentColor" />
+            </svg>
+            <h2 id="music-heading" class="font-serif text-sm sm:text-base font-semibold tracking-tight text-fg whitespace-nowrap">
+              On Rotation
+            </h2>
           </div>
-        </li>
-      );
-    })}
-  </ul>
-</section>
+
+          <div class="segmented-track" role="tablist" aria-label="Select playlist side">
+            {sides.map((side) => (
+              <button
+                type="button"
+                role="tab"
+                data-rotation-tab
+                data-side-index={side.index}
+                data-side-title={side.title}
+                data-side-mood={side.mood}
+                data-side-count={side.trackCount}
+                data-side-credits={side.credits}
+                data-side-url={side.url}
+                data-side-spotify={side.spotifyUrl}
+                aria-selected={side.index === 0 ? 'true' : 'false'}
+                aria-pressed={side.index === 0 ? 'true' : 'false'}
+                class="segmented-item tabular-nums text-xs !py-1 !px-2.5 whitespace-nowrap"
+              >
+                <span>{side.sideLabel} · {side.shortTitle}</span>
+                <span class="ml-1 text-fg-muted font-mono">({side.trackCount})</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0 text-xs">
+          <a
+            data-rotation-yt-link
+            href={initial.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-medium text-accent link-dashed whitespace-nowrap"
+          >
+            <SocialIcons name="YouTubeMusic" class="w-4 h-4" />
+            <span>Listen</span>
+            <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
+          </a>
+
+          <a
+            data-rotation-sp-link
+            href={initial.spotifyUrl || '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden={!initial.spotifyUrl}
+            class="inline-flex items-center gap-1 font-medium text-fg-muted hover:text-accent link-dashed whitespace-nowrap"
+          >
+            <SocialIcons name="Spotify" class="w-4 h-4" />
+            <span>Spotify</span>
+            <SocialIcons name="ArrowUpRight" class="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+
+      <p class="truncate pt-1.5 border-t border-border text-xs text-fg-muted">
+        <span data-rotation-mood class="font-medium text-fg">{initial.mood}</span>
+        <span aria-hidden="true" class="mx-1.5">·</span>
+        <span data-rotation-credits>{initial.credits}</span>
+      </p>
+    </div>
+  </section>
+)}
+
+<script>
+  function initRotationDeck() {
+    document.querySelectorAll<HTMLElement>('[data-rotation-deck]').forEach((deck) => {
+      if (deck.dataset.bound) return;
+      deck.dataset.bound = 'true';
+
+      const tabs = Array.from(deck.querySelectorAll<HTMLButtonElement>('[data-rotation-tab]'));
+      const moodEl = deck.querySelector<HTMLElement>('[data-rotation-mood]');
+      const creditsEl = deck.querySelector<HTMLElement>('[data-rotation-credits]');
+      const ytLink = deck.querySelector<HTMLAnchorElement>('[data-rotation-yt-link]');
+      const spLink = deck.querySelector<HTMLAnchorElement>('[data-rotation-sp-link]');
+      const disc = deck.querySelector<SVGElement>('.vinyl-disc');
+
+      const activate = (tab: HTMLButtonElement) => {
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.setAttribute('aria-selected', String(active));
+          t.setAttribute('aria-pressed', String(active));
+        });
+
+        if (moodEl) moodEl.textContent = tab.dataset.sideMood || '';
+        if (creditsEl) creditsEl.textContent = tab.dataset.sideCredits || '';
+        if (ytLink && tab.dataset.sideUrl) ytLink.href = tab.dataset.sideUrl;
+
+        if (spLink) {
+          const spUrl = tab.dataset.sideSpotify || '';
+          spLink.hidden = !spUrl;
+          if (spUrl) spLink.href = spUrl;
+        }
+
+        if (disc) {
+          const deg = Number(tab.dataset.sideIndex || 0) * 120;
+          disc.style.transform = `rotate(${deg}deg)`;
+        }
+      };
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => activate(tab));
+        tab.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const nextIdx =
+              e.key === 'ArrowRight'
+                ? (idx + 1) % tabs.length
+                : (idx - 1 + tabs.length) % tabs.length;
+            tabs[nextIdx]?.focus();
+            tabs[nextIdx] && activate(tabs[nextIdx]);
+          }
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initRotationDeck);
+</script>
