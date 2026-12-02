@@ -53,6 +53,7 @@ try {
     target={hasLiveAction ? '_blank' : undefined}
     data-newsletter-form
     data-live={hasLiveAction ? 'true' : 'false'}
+    data-substack-url={SITE.newsletter.substackUrl}
     class="flex flex-col sm:flex-row gap-2.5"
   >
     <label class="sr-only" for="newsletter-email">Email address</label>
@@ -66,13 +67,14 @@ try {
     />
     <button
       type="submit"
-      class="px-5 py-2.5 rounded-lg bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+      data-newsletter-submit
+      class="px-5 py-2.5 rounded-lg bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer whitespace-nowrap"
     >
       Subscribe
     </button>
   </form>
 
-  <p data-newsletter-status data-handle={SITE.handle} aria-live="polite" class="hidden mt-3 text-xs text-accent"></p>
+  <p data-newsletter-status aria-live="polite" class="hidden mt-3 text-xs text-accent"></p>
 </section>
 
 <script>
@@ -81,16 +83,75 @@ try {
       if (form.dataset.bound || form.dataset.live === 'true') return;
       form.dataset.bound = 'true';
 
-      form.addEventListener('submit', (e) => {
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const emailInput = form.querySelector<HTMLInputElement>('input[type="email"]');
+        const submitBtn = form.querySelector<HTMLButtonElement>('[data-newsletter-submit]');
         const status = form.parentElement?.querySelector<HTMLElement>('[data-newsletter-status]');
-        if (!status) return;
-        const email = emailInput?.value.trim() || 'your inbox';
-        const handle = status.dataset.handle || 'the author';
-        status.textContent = `Preview mode: "${email}" captured locally. Follow ${handle} on Substack for live dispatches.`;
-        status.classList.remove('hidden');
-        form.reset();
+        const email = emailInput?.value.trim() || '';
+        if (!email || !status) return;
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Subscribing';
+        }
+        status.classList.add('hidden');
+        status.textContent = '';
+
+        try {
+          const res = await fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = (await res.json()) as {
+            ok?: boolean;
+            message?: string;
+            error?: string;
+            requiresRedirect?: boolean;
+            subscribeUrl?: string;
+          };
+
+          if (res.ok && data.ok) {
+            status.textContent = data.message || 'Check your inbox to confirm your subscription.';
+            status.classList.remove('hidden');
+            form.reset();
+          } else if (data.requiresRedirect && data.subscribeUrl) {
+            window.open(data.subscribeUrl, '_blank', 'noopener,noreferrer');
+            status.textContent = '';
+            const prefix = document.createTextNode('Finish subscribing on ');
+            const link = document.createElement('a');
+            link.href = data.subscribeUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'underline decoration-dashed underline-offset-4 font-medium';
+            link.textContent = 'Substack';
+            status.append(prefix, link);
+            status.classList.remove('hidden');
+          } else {
+            status.textContent = data.error || 'Could not subscribe right now. Please try again.';
+            status.classList.remove('hidden');
+          }
+        } catch {
+          const base = (form.dataset.substackUrl || 'https://lisprashant.substack.com').replace(/\/+$/, '');
+          const fallbackUrl = `${base}/subscribe?email=${encodeURIComponent(email)}`;
+          window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+          status.textContent = '';
+          const prefix = document.createTextNode('Continue on ');
+          const link = document.createElement('a');
+          link.href = fallbackUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'underline decoration-dashed underline-offset-4 font-medium';
+          link.textContent = 'Substack';
+          status.append(prefix, link);
+          status.classList.remove('hidden');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Subscribe';
+          }
+        }
       });
     });
   }
